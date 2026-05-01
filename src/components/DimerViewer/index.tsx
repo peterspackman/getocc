@@ -1,128 +1,97 @@
-import React, { useState, useEffect } from 'react';
-import BrowserOnly from '@docusaurus/BrowserOnly';
-import { vfsManager } from '../InteractiveCommand/vfsManager';
-import NGLViewer from '../NGLViewer';
-import styles from './styles.module.css';
+import React, { useEffect, useState } from "react";
+import BrowserOnly from "@docusaurus/BrowserOnly";
+import MolView from "../MolView";
+import type { RepresentationType } from "@site/src/lib/molview/representations/types";
+import { vfsManager } from "../InteractiveCommand/vfsManager";
+import styles from "./styles.module.css";
 
 interface DimerViewerProps {
   directory: string;
-  format?: 'xyz' | 'pdb' | 'cif';
-  representation?: 'ball+stick' | 'cartoon' | 'licorice' | 'spacefill';
+  format?: "xyz" | "pdb" | "cif";
+  representation?: RepresentationType | "licorice";
   height?: number;
   width?: number | string;
 }
 
+const REP_MAP: Record<string, RepresentationType> = {
+  "ball+stick": "ball+stick",
+  "spacefill": "spacefill",
+  "wireframe": "wireframe",
+  "tube": "tube",
+  "licorice": "ball+stick",
+};
+
+function naturalSort(a: string, b: string): number {
+  const am = a.match(/dimer_(\d+)/);
+  const bm = b.match(/dimer_(\d+)/);
+  if (am && bm) return parseInt(am[1]) - parseInt(bm[1]);
+  return a.localeCompare(b);
+}
+
+function extractEnergy(xyzData: string): string {
+  try {
+    const lines = xyzData.trim().split(/\r?\n/);
+    if (lines.length < 2) return "";
+    const m = lines[1].match(/[-+]?\d+\.?\d*/);
+    if (!m) return "";
+    const valueKjMol = parseFloat(m[0]) * 2625.5;
+    return `${valueKjMol.toFixed(2)} kJ/mol`;
+  } catch {
+    return "";
+  }
+}
+
 function DimerViewerContent({
   directory,
-  format = 'xyz',
-  representation = 'ball+stick',
+  format = "xyz",
+  representation = "ball+stick",
   height = 400,
-  width = '100%',
-}: DimerViewerProps): JSX.Element {
+  width = "100%",
+}: DimerViewerProps): React.ReactElement {
   const [files, setFiles] = useState<string[]>([]);
-  const [selectedFile, setSelectedFile] = useState<string>('');
-  const [fileData, setFileData] = useState<string>('');
-  const [energy, setEnergy] = useState<string>('');
-  const [vfsVersion, setVfsVersion] = useState<number>(0);
+  const [selectedFile, setSelectedFile] = useState<string>("");
+  const [fileData, setFileData] = useState<string>("");
+  const [energy, setEnergy] = useState<string>("");
+  const [vfsVersion, setVfsVersion] = useState(0);
 
-  // Subscribe to VFS changes
+  useEffect(() => vfsManager.subscribe(() => setVfsVersion((v) => v + 1)), []);
+
   useEffect(() => {
-    const unsubscribe = vfsManager.subscribe(() => {
-      setVfsVersion(v => v + 1);
-    });
-    return unsubscribe;
-  }, []);
-
-  // Extract energy from XYZ comment line and convert from Hartrees to kJ/mol
-  const extractEnergy = (xyzData: string): string => {
-    try {
-      const lines = xyzData.trim().split('\n');
-      if (lines.length < 2) return '';
-
-      const commentLine = lines[1];
-
-      // Try to extract energy from comment line (typically in Hartrees)
-      // Format: "E=-0.014567" or "-0.014567" etc.
-      const energyMatch = commentLine.match(/[-+]?\d+\.?\d*/);
-      if (energyMatch) {
-        const valueHartrees = parseFloat(energyMatch[0]);
-        // Convert Hartrees to kJ/mol: 1 Hartree = 2625.5 kJ/mol
-        const valueKjMol = valueHartrees * 2625.5;
-        return `${valueKjMol.toFixed(2)} kJ/mol`;
-      }
-
-      return '';
-    } catch (e) {
-      return '';
-    }
-  };
-
-  // Natural sort for files like dimer_1.xyz, dimer_2.xyz, dimer_10.xyz
-  const naturalSort = (a: string, b: string): number => {
-    const aMatch = a.match(/dimer_(\d+)/);
-    const bMatch = b.match(/dimer_(\d+)/);
-
-    if (aMatch && bMatch) {
-      const aNum = parseInt(aMatch[1]);
-      const bNum = parseInt(bMatch[1]);
-      return aNum - bNum;
-    }
-
-    return a.localeCompare(b);
-  };
-
-  // Load files from directory
-  useEffect(() => {
-    try {
-      const vfsFiles = vfsManager.getFiles();
-      const dirPath = directory.startsWith('/') ? directory : '/' + directory;
-
-      console.log('DimerViewer: Looking for files in:', dirPath);
-      console.log('DimerViewer: Available VFS paths:', Object.keys(vfsFiles));
-
-      // Filter files in the directory
-      const dimerFiles = Object.keys(vfsFiles)
-        .filter(path => path.startsWith(dirPath) && path.endsWith(`.${format}`))
-        .map(path => path.replace(dirPath + '/', ''))
-        .sort(naturalSort);
-
-      console.log('DimerViewer: Found dimer files:', dimerFiles);
-
-      setFiles(dimerFiles);
-
-      // Select first file by default
-      if (dimerFiles.length > 0 && !selectedFile) {
-        setSelectedFile(dimerFiles[0]);
-      }
-    } catch (e) {
-      console.error('Error loading directory:', e);
+    const vfsFiles = vfsManager.getFiles();
+    const dirPath = directory.startsWith("/") ? directory : "/" + directory;
+    const dimerFiles = Object.keys(vfsFiles)
+      .filter((path) => path.startsWith(dirPath) && path.endsWith(`.${format}`))
+      .map((path) => path.replace(dirPath + "/", ""))
+      .sort(naturalSort);
+    setFiles(dimerFiles);
+    if (dimerFiles.length > 0 && !selectedFile) {
+      setSelectedFile(dimerFiles[0]);
     }
   }, [directory, format, vfsVersion]);
 
-  // Load selected file data
   useEffect(() => {
     if (!selectedFile) return;
-
-    try {
-      const filePath = `${directory.startsWith('/') ? directory : '/' + directory}/${selectedFile}`;
-      const vfsFiles = vfsManager.getFiles();
-      const fileContent = vfsFiles[filePath];
-
-      if (fileContent) {
-        const decoder = new TextDecoder();
-        const text = decoder.decode(fileContent);
-        setFileData(text);
-
-        // Extract energy if XYZ format
-        if (format === 'xyz') {
-          const energyStr = extractEnergy(text);
-          setEnergy(energyStr);
-        }
-      }
-    } catch (e) {
-      console.error('Error loading file:', e);
-    }
+    const dirPath = directory.startsWith("/") ? directory : "/" + directory;
+    const filePath = `${dirPath}/${selectedFile}`;
+    const content = vfsManager.getFiles()[filePath];
+    if (!content) return;
+    const text = new TextDecoder().decode(content);
+    setFileData(text);
+    setEnergy(format === "xyz" ? extractEnergy(text) : "");
   }, [selectedFile, directory, format]);
+
+  const rep = REP_MAP[representation] ?? "ball+stick";
+  const viewProps: Parameters<typeof MolView>[0] = {
+    representation: rep,
+    width: "100%",
+    height: "100%",
+    chrome: false,
+  };
+  if (fileData) {
+    if (format === "cif") viewProps.cif = fileData;
+    else if (format === "pdb") viewProps.pdb = fileData;
+    else viewProps.xyz = fileData;
+  }
 
   return (
     <div className={styles.container} style={{ width, height }}>
@@ -138,21 +107,12 @@ function DimerViewerContent({
       <div className={styles.contentWrapper}>
         <div className={styles.viewerWrapper}>
           {fileData ? (
-            <div style={{ width: '100%', height: '100%' }}>
-              <NGLViewer
-                data={fileData}
-                format={format}
-                representation={representation}
-                width="100%"
-                height="100%"
-              />
-            </div>
+            <MolView {...viewProps} />
           ) : (
             <div className={styles.placeholder}>
               {files.length === 0
-                ? 'Run a lattice energy calculation to generate dimer structures'
-                : 'Select a dimer to visualize'
-              }
+                ? "Run a lattice energy calculation to generate dimer structures"
+                : "Select a dimer to visualize"}
             </div>
           )}
         </div>
@@ -160,14 +120,12 @@ function DimerViewerContent({
           <div className={styles.listHeader}>Dimers ({files.length})</div>
           <div className={styles.list}>
             {files.length === 0 ? (
-              <div className={styles.emptyList}>
-                No dimers found
-              </div>
+              <div className={styles.emptyList}>No dimers found</div>
             ) : (
               files.map((file) => (
                 <div
                   key={file}
-                  className={`${styles.listItem} ${selectedFile === file ? styles.listItemActive : ''}`}
+                  className={`${styles.listItem} ${selectedFile === file ? styles.listItemActive : ""}`}
                   onClick={() => setSelectedFile(file)}
                 >
                   {file}
@@ -181,7 +139,7 @@ function DimerViewerContent({
   );
 }
 
-export default function DimerViewer(props: DimerViewerProps): JSX.Element {
+export default function DimerViewer(props: DimerViewerProps): React.ReactElement {
   return (
     <BrowserOnly fallback={<div>Loading viewer...</div>}>
       {() => <DimerViewerContent {...props} />}

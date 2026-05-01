@@ -1,0 +1,112 @@
+.container {
+  position: relative;
+  display: block;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 8px;
+  overflow: hidden;
+  /* Match the page background so the WebGL canvas blends seamlessly. The
+     border defines the card, not a contrasting surface fill. */
+  background: var(--ifm-background-color);
+}
+
+/* `chrome={false}` — for use inside wrappers that already provide their own
+   card chrome, so we don't end up with nested borders / radii. */
+.naked {
+  border: 0;
+  border-radius: 0;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+.error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ifm-color-danger);
+  background: var(--ifm-background-surface-color);
+  font-size: 0.85rem;
+  padding: 1rem;
+}
+
+.toolbar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  background: var(--ifm-background-color);
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 6px;
+  padding: 4px;
+  font-size: 0.8rem;
+}
+
+.toolbar button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  color: var(--ifm-font-color-base);
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  background: var(--ifm-color-emphasis-100);
+}
+
+.toolbar button.active {
+  background: var(--ifm-color-primary);
+  color: white;
+}
+
+.slider {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ifm-background-color);
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+
+.slider input[type="range"] {
+  flex: 1;
+}
+
+.slider .label {
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.slider .value {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
+  min-width: 4ch;
+  text-align: right;
+}
