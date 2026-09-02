@@ -6,7 +6,7 @@ sidebar_position: 2
 
 import InteractiveCommand from '@site/src/components/InteractiveCommand';
 import EditableFile from '@site/src/components/EditableFile';
-import NGLFileViewer from '@site/src/components/NGLViewer/FileViewer';
+import MolFileViewer from '@site/src/components/MolView/FileViewer';
 import FileAndViewer from '@site/src/components/FileAndViewer';
 import OutputSnippet from '@site/src/components/OutputSnippet/OutputSnippet';
 
@@ -73,7 +73,7 @@ H    1.241   -2.149    0.000`
       }
     ]}
   />
-  <NGLFileViewer
+  <MolFileViewer
     file="input.xyz"
     format="xyz"
     representation="ball+stick"
@@ -86,7 +86,7 @@ H    1.241   -2.149    0.000`
 - **Line 2**: Comment line (commonly includes charge, multiplicity, or energy)
 - **Lines 3+**: Element symbol followed by Cartesian x, y, z coordinates in Angstroms
 
-Try editing the coordinates and clicking "Save to VFS" to see the structure update in the viewer!
+Edit the coordinates and press Save — the viewer updates, and the next command picks up the new file.
 
 ### Running the Calculation
 

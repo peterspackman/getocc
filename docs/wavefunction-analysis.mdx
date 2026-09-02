@@ -1,10 +1,11 @@
 ---
+sidebar_label: Wavefunction Analysis
 sidebar_position: 3
 ---
 
 import InteractiveCommand from '@site/src/components/InteractiveCommand';
 import EditableFile from '@site/src/components/EditableFile';
-import NGLFileViewer from '@site/src/components/NGLViewer/FileViewer';
+import MolFileViewer from '@site/src/components/MolView/FileViewer';
 import FileAndViewer from '@site/src/components/FileAndViewer';
 import OutputSnippet from '@site/src/components/OutputSnippet/OutputSnippet';
 
@@ -79,7 +80,7 @@ H    1.241   -2.149    0.000`
         }
       ]}
     />
-    <NGLFileViewer
+    <MolFileViewer
       file="input.xyz"
       cubeFile="density.cube"
       format="xyz"
@@ -93,7 +94,7 @@ H    1.241   -2.149    0.000`
 
 ## Generate the Wavefunction
 
-First, run the SCF calculation if you don't already have one in local storage for the page:
+First, run the SCF calculation if you don't already have a wavefunction from the previous tutorial:
 
 <InteractiveCommand
   id="wf-scf"

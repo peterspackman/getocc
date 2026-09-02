@@ -1,10 +1,11 @@
 ---
+sidebar_label: Lattice Energies
 sidebar_position: 4
 ---
 
 import InteractiveCommand from '@site/src/components/InteractiveCommand';
 import EditableFile from '@site/src/components/EditableFile';
-import NGLFileViewer from '@site/src/components/NGLViewer/FileViewer';
+import MolFileViewer from '@site/src/components/MolView/FileViewer';
 import FileAndViewer from '@site/src/components/FileAndViewer';
 import OutputSnippet from '@site/src/components/OutputSnippet';
 import DimerViewer from '@site/src/components/DimerViewer';
@@ -76,7 +77,7 @@ H2B H -0.14200 0.35800 -0.02800`}
     />
   </div>
   <div>
-    <NGLFileViewer
+    <MolFileViewer
       file="input.cif"
       format="cif"
       representation="ball+stick"

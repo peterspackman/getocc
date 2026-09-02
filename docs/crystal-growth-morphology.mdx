@@ -1,4 +1,5 @@
 ---
+sidebar_label: Crystal Growth
 sidebar_position: 5
 ---
 
@@ -7,7 +8,7 @@ import OutputSnippet from '@site/src/components/OutputSnippet';
 import MorphologyViewer from '@site/src/components/MorphologyViewer';
 import SolventSurfaceViewer from '@site/src/components/SolventSurfaceViewer';
 import EditableFile from '@site/src/components/EditableFile';
-import NGLFileViewer from '@site/src/components/NGLViewer/FileViewer';
+import MolFileViewer from '@site/src/components/MolView/FileViewer';
 import FileAndViewer from '@site/src/components/FileAndViewer';
 
 # Crystal Growth & Surface Energies
@@ -78,7 +79,7 @@ H2B H -0.14200 0.35800 -0.02800`}
     />
   </div>
   <div>
-    <NGLFileViewer
+    <MolFileViewer
       file="input.cif"
       format="cif"
       representation="ball+stick"

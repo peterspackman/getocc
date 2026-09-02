@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import BrowserOnly from "@docusaurus/BrowserOnly";
-import MolView from "../MolView";
+import MolView from ".";
 import type { RepresentationType } from "@site/src/lib/molview/representations/types";
 import { vfsManager } from "../InteractiveCommand/vfsManager";
+import { CellEmpty } from "../Cell";
 
-interface NGLFileViewerProps {
+interface MolFileViewerProps {
   file: string;
   cubeFile?: string;
   format?: "xyz" | "cif" | "pdb";
@@ -27,7 +28,7 @@ const REP_MAP: Record<string, RepresentationType> = {
   "ribbon": "tube",
 };
 
-function NGLFileViewerContent({
+function MolFileViewerContent({
   file,
   cubeFile,
   format = "xyz",
@@ -37,10 +38,9 @@ function NGLFileViewerContent({
   cubeIsovalue = 0.002,
   cubeColor = "#4169e1",
   cubeOpacity = 0.7,
-}: NGLFileViewerProps): React.ReactElement {
+}: MolFileViewerProps): React.ReactElement {
   const [data, setData] = useState<string>("");
   const [cubeData, setCubeData] = useState<string>("");
-  const [error, setError] = useState<string>("");
   const [vfsVersion, setVfsVersion] = useState(0);
 
   useEffect(() => vfsManager.subscribe(() => setVfsVersion((v) => v + 1)), []);
@@ -51,10 +51,8 @@ function NGLFileViewerContent({
     const content = files[filePath];
     if (content) {
       setData(new TextDecoder().decode(content));
-      setError("");
     } else {
       setData("");
-      setError(`File not found: ${file}. Run the command above first.`);
     }
     if (cubeFile) {
       const cubePath = cubeFile.startsWith("/") ? cubeFile : "/" + cubeFile;
@@ -65,33 +63,11 @@ function NGLFileViewerContent({
     }
   }, [file, cubeFile, vfsVersion]);
 
-  if (error && !data) {
-    return (
-      <div style={{
-        padding: "2rem",
-        background: "var(--ifm-color-warning-contrast-background)",
-        border: "1px solid var(--ifm-color-warning)",
-        borderRadius: 8,
-        margin: "1rem 0",
-      }}>
-        <strong>Viewer:</strong> {error}
-      </div>
-    );
-  }
-
   if (!data) {
     return (
-      <div style={{
-        padding: "2rem",
-        background: "var(--ifm-color-info-contrast-background)",
-        border: "1px solid var(--ifm-color-info)",
-        borderRadius: 8,
-        margin: "1rem 0",
-        textAlign: "center",
-      }}>
-        <p>Waiting for file to load...</p>
-        <small>Run the command above to generate the visualization file.</small>
-      </div>
+      <CellEmpty height={height}>
+        No <code>{file}</code> yet — run the command above to create it.
+      </CellEmpty>
     );
   }
 
@@ -108,10 +84,10 @@ function NGLFileViewerContent({
   return <MolView {...props} />;
 }
 
-export default function NGLFileViewer(props: NGLFileViewerProps): React.ReactElement {
+export default function MolFileViewer(props: MolFileViewerProps): React.ReactElement {
   return (
     <BrowserOnly fallback={<div>Loading viewer...</div>}>
-      {() => <NGLFileViewerContent {...props} />}
+      {() => <MolFileViewerContent {...props} />}
     </BrowserOnly>
   );
 }
