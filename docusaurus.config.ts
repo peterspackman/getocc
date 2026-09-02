@@ -128,6 +128,10 @@ const config: Config = {
               href: 'pathname:///api/python/occpy.html',
               target: '_blank',
             },
+            {
+              label: 'JavaScript playground',
+              to: '/api-playground',
+            },
           ],
         },
         {to: '/blog', label: 'Blog', position: 'left'},
@@ -171,6 +175,10 @@ const config: Config = {
             {
               label: 'Python API Documentation',
               href: 'pathname:///api/python/occpy.html',
+            },
+            {
+              label: 'JavaScript playground',
+              to: '/api-playground',
             },
           ],
         },

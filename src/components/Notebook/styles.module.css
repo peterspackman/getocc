@@ -1,0 +1,191 @@
+.notebook {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.cell {
+  padding: 0.5rem 0 0.75rem;
+  border-top: 1px solid var(--occ-line);
+}
+
+.cell:first-child {
+  border-top: 0;
+}
+
+.note {
+  margin: 0 0 0.5rem;
+  color: var(--occ-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.editorRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  border: 1px solid var(--occ-line);
+  border-radius: var(--occ-cell-radius);
+  background: var(--occ-mono-bg);
+  overflow: hidden;
+}
+
+.editor {
+  flex: 1;
+  min-width: 0;
+}
+
+.cellActions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.5rem 0 0;
+}
+
+.dirty {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--occ-amber);
+}
+
+.remove {
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--occ-line-strong);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--occ-red);
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--occ-accent);
+  outline-offset: 1px;
+}
+
+.error {
+  margin: 0.4rem 0 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  background: var(--occ-red-soft);
+  color: var(--occ-red);
+  font: 400 0.75rem/1.5 var(--ifm-font-family-monospace);
+}
+
+/* The inspector renders here; give it the site's mono type. */
+.output {
+  padding: 0.5rem 0.15rem 0;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: var(--occ-mono-size);
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+.output:empty {
+  display: none;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--occ-line);
+}
+
+.hint {
+  color: var(--occ-muted);
+  font-size: 0.8125rem;
+}
+
+.unsupported {
+  margin: 0 0 0.5rem;
+  color: var(--occ-red);
+  font-size: 0.875rem;
+}
+
+/* The inspector's own stylesheet isn't reachable through the package's exports
+   map, and it ships Observable's light palette regardless of theme. These are
+   its class names, themed with the site's tokens instead. */
+.output :global(.observablehq--inspect) {
+  display: block;
+  font: inherit;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.output :global(.observablehq--field) {
+  margin-left: 1em;
+  text-indent: -1em;
+}
+
+.output :global(.observablehq--collapsed),
+.output :global(.observablehq--expanded),
+.output :global(.observablehq--function),
+.output :global(.observablehq--gray),
+.output :global(.observablehq--import),
+.output :global(.observablehq--string):before,
+.output :global(.observablehq--string):after {
+  color: var(--occ-ink);
+}
+
+.output :global(.observablehq--collapsed),
+.output :global(.observablehq--inspect) a {
+  cursor: pointer;
+}
+
+.output :global(.observablehq--empty) {
+  color: var(--occ-muted);
+  font-style: italic;
+}
+
+.output :global(.observablehq--keyword),
+.output :global(.observablehq--blue) {
+  color: var(--occ-syntax-keyword);
+}
+
+.output :global(.observablehq--boolean),
+.output :global(.observablehq--null),
+.output :global(.observablehq--undefined) {
+  color: var(--occ-syntax-number);
+}
+
+.output :global(.observablehq--bigint),
+.output :global(.observablehq--date),
+.output :global(.observablehq--green),
+.output :global(.observablehq--number),
+.output :global(.observablehq--regexp),
+.output :global(.observablehq--symbol) {
+  color: var(--occ-syntax-number);
+}
+
+.output :global(.observablehq--index),
+.output :global(.observablehq--key) {
+  color: var(--occ-syntax-fn);
+}
+
+.output :global(.observablehq--prototype-key) {
+  color: var(--occ-muted);
+}
+
+.output :global(.observablehq--string),
+.output :global(.observablehq--purple) {
+  color: var(--occ-syntax-string);
+}
+
+.output :global(.observablehq--error),
+.output :global(.observablehq--red),
+.output :global(.observablehq--forbidden) {
+  color: var(--occ-red);
+}
+
+.output :global(.observablehq--error) :global(.observablehq--inspect) {
+  white-space: pre-wrap;
+  word-break: break-all;
+}

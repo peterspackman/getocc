@@ -60,6 +60,12 @@
   --occ-amber-soft: rgba(140, 108, 62, 0.14);
   --occ-cell-radius: 6px;
   --occ-mono-size: 0.8125rem;
+
+  /* Editor syntax colours (Tokyo Night Day), used by the notebook's CodeMirror */
+  --occ-syntax-keyword: #9854f1;
+  --occ-syntax-string: #587539;
+  --occ-syntax-number: #b15c00;
+  --occ-syntax-fn: #2e7de9;
 }
 
 /* Tokyo Night Storm */
@@ -97,6 +103,11 @@
   --occ-green-soft: rgba(158, 206, 106, 0.14);
   --occ-amber: #e0af68;
   --occ-amber-soft: rgba(224, 175, 104, 0.16);
+
+  --occ-syntax-keyword: #bb9af7;
+  --occ-syntax-string: #9ece6a;
+  --occ-syntax-number: #ff9e64;
+  --occ-syntax-fn: #7aa2f7;
 }
 
 /* Infima scales document headings up on their own selectors (.markdown h1:first-child
