@@ -1,4 +1,4 @@
-import {themes as prismThemes} from 'prism-react-renderer';
+import {tokyoNightDay, tokyoNightStorm} from './src/theme/prism-tokyo-night';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import remarkMath from 'remark-math';
@@ -6,32 +6,40 @@ import rehypeKatex from 'rehype-katex';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
+const repoUrl = 'https://github.com/peterspackman/getocc';
+
 const config: Config = {
   title: 'OCC',
   tagline: 'Open Computational Chemistry',
   favicon: 'img/favicon.ico',
 
-  // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
+  // Opt into all Docusaurus v4 behaviour ahead of time. In 3.10 this also
+  // turns on every `future.faster` flag (Rspack/SWC/Lightning CSS, requires
+  // @docusaurus/faster) and disables the MDX v1 compatibility shims.
+  // See https://docusaurus.io/docs/api/docusaurus-config#future
   future: {
-    v4: true, // Improve compatibility with the upcoming Docusaurus v4
+    v4: true,
   },
 
-  // Set the production url of your site here
   url: 'https://getocc.xyz',
-  // Set the /<baseUrl>/ pathname under which your site is served
   baseUrl: '/',
-
-  // GitHub pages deployment config.
-  organizationName: 'peterspackman', // Usually your GitHub org/user name.
-  projectName: 'getocc', // Usually your repo name.
-  deploymentBranch: 'gh-pages',
   trailingSlash: false,
 
-  onBrokenLinks: 'throw',
+  // Only used by `docusaurus deploy` (GitHub Pages fallback). Production is
+  // served from Cloudflare Workers, see wrangler.jsonc.
+  organizationName: 'peterspackman',
+  projectName: 'getocc',
+  deploymentBranch: 'gh-pages',
 
-  // Even if you don't use internationalization, you can use this field to set
-  // useful metadata like html lang. For example, if your site is Chinese, you
-  // may want to replace "en" with "zh-Hans".
+  onBrokenLinks: 'throw',
+  onBrokenAnchors: 'throw',
+  markdown: {
+    hooks: {
+      onBrokenMarkdownLinks: 'throw',
+      onBrokenMarkdownImages: 'throw',
+    },
+  },
+
   i18n: {
     defaultLocale: 'en',
     locales: ['en'],
@@ -43,6 +51,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
+          editUrl: `${repoUrl}/tree/main/`,
           remarkPlugins: [remarkMath],
           rehypePlugins: [rehypeKatex],
         },
@@ -52,11 +61,7 @@ const config: Config = {
             type: ['rss', 'atom'],
             xslt: true,
           },
-          // Please change this to your repo.
-          // Remove this to remove the "edit this page" links.
-          editUrl:
-            'https://github.com/facebook/docusaurus/tree/main/packages/create-docusaurus/templates/shared/',
-          // Useful options to enforce blogging best practices
+          editUrl: `${repoUrl}/tree/main/`,
           onInlineTags: 'warn',
           onInlineAuthors: 'warn',
           onUntruncatedBlogPosts: 'warn',
@@ -70,22 +75,26 @@ const config: Config = {
     ],
   ],
 
+  // Keep this in sync with the katex version pulled in by rehype-katex
+  // (node_modules/katex/package.json) and regenerate the integrity hash:
+  //   curl -fsSL <href> | openssl dgst -sha384 -binary | openssl base64 -A
   stylesheets: [
     {
-      href: 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css',
+      href: 'https://cdn.jsdelivr.net/npm/katex@0.16.45/dist/katex.min.css',
       type: 'text/css',
       integrity:
-        'sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV',
+        'sha384-UA8juhPf75SzzAMA/4fo3yOU7sBJ0om7SCD2GHq0fZqZco6tr1UCV7nUbk9J90JM',
       crossorigin: 'anonymous',
     },
   ],
 
   plugins: [
+    // Dev server only: COOP/COEP headers so SharedArrayBuffer works for the
+    // threaded WASM build. Production headers live in static/_headers.
     './plugins/headers-plugin.js',
   ],
 
   themeConfig: {
-    // Replace with your project's social card
     image: 'img/occ_light.png',
     colorMode: {
       respectPrefersColorScheme: true,
@@ -97,7 +106,6 @@ const config: Config = {
         src: 'img/occ_light.png',
         srcDark: 'img/occ_dark.png',
       },
-      hideOnScroll: false,
       items: [
         {
           type: 'docSidebar',
@@ -105,8 +113,30 @@ const config: Config = {
           position: 'left',
           label: 'Tutorial',
         },
+        {
+          type: 'dropdown',
+          label: 'API',
+          position: 'left',
+          items: [
+            {
+              label: 'C++ (Doxygen)',
+              href: 'pathname:///api/cpp/',
+              target: '_blank',
+            },
+            {
+              label: 'Python (occpy)',
+              href: 'pathname:///api/python/occpy.html',
+              target: '_blank',
+            },
+          ],
+        },
         {to: '/blog', label: 'Blog', position: 'left'},
         {to: '/try', label: 'Try OCC', position: 'left'},
+        {
+          to: '/docs/references',
+          label: 'Cite',
+          position: 'right',
+        },
         {
           to: 'https://github.com/peterspackman/occ',
           label: 'GitHub',
@@ -136,7 +166,11 @@ const config: Config = {
             },
             {
               label: 'C++ API Documentation',
-              href: 'https://peterspackman.github.io/occ/',
+              href: 'pathname:///api/cpp/',
+            },
+            {
+              label: 'Python API Documentation',
+              href: 'pathname:///api/python/occpy.html',
             },
           ],
         },
@@ -191,8 +225,9 @@ const config: Config = {
       copyright: `Copyright © ${new Date().getFullYear()} OCC Project.`,
     },
     prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      // Code blocks sit on the same surface colour as the rest of the cells.
+      theme: {...tokyoNightDay, plain: {...tokyoNightDay.plain, backgroundColor: '#f6f7fa'}},
+      darkTheme: {...tokyoNightStorm, plain: {...tokyoNightStorm.plain, backgroundColor: '#16161e'}},
     },
   } satisfies Preset.ThemeConfig,
 };
