@@ -113,7 +113,7 @@ function NotebookContent(): React.ReactElement {
       <div className={styles.footer}>
         <CellButton onClick={() => addCell()}>Add a cell</CellButton>
         <span className={styles.hint}>
-          <kbd>⇧↵</kbd> runs a cell and opens the next; <kbd>⌘↵</kbd> runs in place. Name a cell{' '}
+          <kbd>↵</kbd> newline · <kbd>⇧↵</kbd> run · <kbd>⌘↵</kbd> run and add a cell. Name a cell{' '}
           <code>x = …</code> and anything mentioning <code>x</code> re-runs when it changes.
         </span>
       </div>

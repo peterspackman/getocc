@@ -52,7 +52,7 @@ interface CellProps {
   autoFocus?: boolean;
   onChange(source: string): void;
   onRemove(): void;
-  /** Shift+Enter: run this cell, then open a fresh one below it. */
+  /** Cmd/Ctrl+Enter: run this cell, then open a fresh one below it. */
   onRunAndAdvance(): void;
   registerApi(api: CellApi | null): void;
 }
@@ -78,7 +78,7 @@ export default function Cell({
   advance.current = onRunAndAdvance;
 
   // The runtime re-runs dependents itself, so a cell only needs redefining
-  // when its own source changes — on ⌘↵ or when focus leaves it.
+  // when its own source changes — on ⇧↵ or when focus leaves it.
   useEffect(() => {
     if (!outputHost.current) return undefined;
     const cell = notebook.cell(outputHost.current, setError);
@@ -112,15 +112,15 @@ export default function Cell({
           theme,
           keymap.of([
             {
-              key: 'Mod-Enter',
+              // Enter is a newline; running and adding a cell are separate.
+              key: 'Shift-Enter',
               run: () => {
                 commit();
                 return true;
               },
             },
             {
-              // Observable's convention: run, then move on to the next cell.
-              key: 'Shift-Enter',
+              key: 'Mod-Enter',
               run: () => {
                 commit();
                 advance.current();
@@ -165,7 +165,7 @@ export default function Cell({
       <div className={styles.editorRow}>
         <div className={styles.editor} ref={editorHost} />
         <div className={styles.cellActions}>
-          {dirty && <span className={styles.dirty} title="Unsaved — ⌘↵ to run" />}
+          {dirty && <span className={styles.dirty} title="Not run yet — ⇧↵ to run" />}
           <button type="button" className={styles.remove} onClick={onRemove} title="Remove cell">
             ×
           </button>
