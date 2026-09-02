@@ -41,20 +41,31 @@ const theme = EditorView.theme({
   },
 });
 
+export interface CellApi {
+  focus(): void;
+}
+
 interface CellProps {
   notebook: Notebook;
   source: string;
   note?: string;
+  autoFocus?: boolean;
   onChange(source: string): void;
   onRemove(): void;
+  /** Shift+Enter: run this cell, then open a fresh one below it. */
+  onRunAndAdvance(): void;
+  registerApi(api: CellApi | null): void;
 }
 
 export default function Cell({
   notebook,
   source,
   note,
+  autoFocus,
   onChange,
   onRemove,
+  onRunAndAdvance,
+  registerApi,
 }: CellProps): React.ReactElement {
   const editorHost = useRef<HTMLDivElement | null>(null);
   const outputHost = useRef<HTMLDivElement | null>(null);
@@ -62,6 +73,9 @@ export default function Cell({
   const latest = useRef(source);
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const view = useRef<EditorView | null>(null);
+  const advance = useRef(onRunAndAdvance);
+  advance.current = onRunAndAdvance;
 
   // The runtime re-runs dependents itself, so a cell only needs redefining
   // when its own source changes — on ⌘↵ or when focus leaves it.
@@ -86,7 +100,7 @@ export default function Cell({
       setDirty(false);
     };
 
-    const view = new EditorView({
+    const editorView = new EditorView({
       state: EditorState.create({
         doc: source,
         extensions: [
@@ -101,6 +115,15 @@ export default function Cell({
               key: 'Mod-Enter',
               run: () => {
                 commit();
+                return true;
+              },
+            },
+            {
+              // Observable's convention: run, then move on to the next cell.
+              key: 'Shift-Enter',
+              run: () => {
+                commit();
+                advance.current();
                 return true;
               },
             },
@@ -124,8 +147,15 @@ export default function Cell({
       }),
       parent: editorHost.current,
     });
+    view.current = editorView;
+    registerApi({ focus: () => editorView.focus() });
+    if (autoFocus) editorView.focus();
 
-    return () => view.destroy();
+    return () => {
+      registerApi(null);
+      view.current = null;
+      editorView.destroy();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

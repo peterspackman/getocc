@@ -31,6 +31,7 @@
     "@docusaurus/preset-classic": "^3.10.2",
     "@lezer/highlight": "^1.2.3",
     "@mdx-js/react": "^3.0.0",
+    "@observablehq/inputs": "^0.12.0",
     "@observablehq/inspector": "^5.0.1",
     "@observablehq/parser": "^6.1.0",
     "@observablehq/runtime": "^6.0.0",

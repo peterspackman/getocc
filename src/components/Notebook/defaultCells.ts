@@ -27,15 +27,10 @@ H  0.0000000 -0.7632609 -0.4769676\``,
   {
     id: 'basisName',
     note: 'A view is a cell whose value is whatever the control currently holds.',
-    source: `viewof basisName = {
-  const select = html\`<select>
-    <option>sto-3g</option>
-    <option selected>3-21g</option>
-    <option>def2-svp</option>
-  </select>\`;
-  select.value = "3-21g";
-  return select;
-}`,
+    source: `viewof basisName = Inputs.select(
+  ["sto-3g", "3-21g", "def2-svp", "cc-pvdz"],
+  { value: "3-21g", label: "Basis set" }
+)`,
   },
   {
     id: 'basis',

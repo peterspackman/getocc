@@ -3,7 +3,7 @@ import BrowserOnly from '@docusaurus/BrowserOnly';
 import { Notebook as NotebookRuntime } from '@site/src/lib/notebook/runtime';
 import { useSharedArrayBufferSupport } from '../SharedArrayBufferStatus';
 import { CellButton } from '../Cell';
-import Cell from './Cell';
+import Cell, { type CellApi } from './Cell';
 import { DEFAULT_CELLS, type CellSource } from './defaultCells';
 import styles from './styles.module.css';
 
@@ -36,6 +36,7 @@ function occBuiltins(): Record<string, unknown> {
     occ.then((api) => (...args: never[]) => api[name](...args));
 
   return {
+    Inputs: import('@observablehq/inputs'),
     Module: modulePromise,
     occ,
     moleculeFromXYZ: helper('moleculeFromXYZ'),
@@ -50,17 +51,34 @@ function occBuiltins(): Record<string, unknown> {
 
 function NotebookContent(): React.ReactElement {
   const [cells, setCells] = useState<CellSource[]>(DEFAULT_CELLS);
+  const [focusId, setFocusId] = useState<string | null>(null);
   const nextId = useRef(0);
+  const apis = useRef(new Map<string, CellApi>());
   const support = useSharedArrayBufferSupport();
   const unsupported = support !== null && !support.isSupported;
 
   const notebook = useMemo(() => new NotebookRuntime(occBuiltins()), []);
   useEffect(() => () => notebook.dispose(), [notebook]);
 
-  const addCell = () => {
+  /** Adds an empty cell after `afterId` (or at the end) and focuses it. */
+  const addCell = (afterId?: string) => {
     nextId.current += 1;
-    setCells((current) => [...current, { id: `cell-${nextId.current}`, source: '' }]);
+    const id = `cell-${nextId.current}`;
+    setCells((current) => {
+      const at = afterId ? current.findIndex((cell) => cell.id === afterId) : -1;
+      const next = [...current];
+      next.splice(at === -1 ? current.length : at + 1, 0, { id, source: '' });
+      return next;
+    });
+    setFocusId(id);
   };
+
+  // Focus lands on a cell once it has mounted and registered its editor.
+  useEffect(() => {
+    if (!focusId) return;
+    apis.current.get(focusId)?.focus();
+    setFocusId(null);
+  }, [focusId, cells]);
 
   return (
     <div className={styles.notebook}>
@@ -83,14 +101,20 @@ function NotebookContent(): React.ReactElement {
             )
           }
           onRemove={() => setCells((current) => current.filter((item) => item.id !== cell.id))}
+          autoFocus={focusId === cell.id}
+          onRunAndAdvance={() => addCell(cell.id)}
+          registerApi={(api) => {
+            if (api) apis.current.set(cell.id, api);
+            else apis.current.delete(cell.id);
+          }}
         />
       ))}
 
       <div className={styles.footer}>
-        <CellButton onClick={addCell}>Add a cell</CellButton>
+        <CellButton onClick={() => addCell()}>Add a cell</CellButton>
         <span className={styles.hint}>
-          ⌘↵ runs a cell. Name one <code>x = …</code> and any cell mentioning <code>x</code> re-runs
-          when it changes.
+          <kbd>⇧↵</kbd> runs a cell and opens the next; <kbd>⌘↵</kbd> runs in place. Name a cell{' '}
+          <code>x = …</code> and anything mentioning <code>x</code> re-runs when it changes.
         </span>
       </div>
     </div>
