@@ -59,6 +59,10 @@ export class Notebook {
       },
     };
 
+    // One variable per cell, redefined in place. Deleting and re-creating it
+    // instead would leave the dying variable holding this same observer, and
+    // its last notification — undefined — could land after the new variable's
+    // value, blanking the output while dependents still saw the right thing.
     let main: Variable | null = null;
     let shadow: Variable | null = null;
 
@@ -71,9 +75,8 @@ export class Notebook {
 
     return {
       update: (source: string) => {
-        clear();
-
         if (!source.trim()) {
+          clear();
           into.replaceChildren();
           onError?.(null);
           return;
@@ -83,23 +86,25 @@ export class Notebook {
         try {
           compiled = compile(source);
         } catch (error) {
-          into.replaceChildren();
           onError?.((error as Error).message);
           return;
         }
 
         const { name, view, inputs, definition } = compiled;
 
+        if (!main) main = this.module.variable(observer);
+
         if (view && name) {
           // `viewof x` defines the view itself, then x as the view's value.
-          main = this.module.variable(observer).define(`viewof ${name}`, inputs, definition);
-          shadow = this.module
-            .variable()
-            .define(name, [`viewof ${name}`], (element: unknown) =>
-              this.library.Generators.input(element),
-            );
+          main.define(`viewof ${name}`, inputs, definition);
+          if (!shadow) shadow = this.module.variable();
+          shadow.define(name, [`viewof ${name}`], (element: unknown) =>
+            this.library.Generators.input(element),
+          );
         } else {
-          main = this.module.variable(observer).define(name, inputs, definition);
+          shadow?.delete();
+          shadow = null;
+          main.define(name, inputs, definition);
         }
       },
       dispose: clear,
