@@ -1,0 +1,36 @@
+.cell,
+.empty {
+  margin: 1.25rem 0;
+}
+
+.summary {
+  margin-left: auto;
+  color: var(--occ-muted);
+  font: 400 0.75rem/1.5 var(--ifm-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.plots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 0.75rem 0.875rem;
+  overflow-x: auto;
+}
+
+/* Plot emits its own figure/legend markup; keep it on the site's type. */
+.plots figure {
+  margin: 0;
+}
+
+.plots :global(.plot-swatches) {
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.75rem;
+  color: var(--occ-muted);
+}
+
+@media (max-width: 996px) {
+  .plots {
+    grid-template-columns: 1fr;
+  }
+}
