@@ -1,43 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
-import { getCommandOutput } from './commandOutputs';
+import { getCommandOutput, subscribeCommandOutputs } from './commandOutputs';
+import { Cell, CellHeader, CellTitle, CellEmpty } from '../Cell';
 import styles from './styles.module.css';
 
-// Helper function to highlight text matching a pattern
-function highlightText(text: string, pattern: string | RegExp): React.ReactNode {
-  const regex = typeof pattern === 'string' ? new RegExp(pattern, 'g') : pattern;
-  const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let match;
-
-  regex.lastIndex = 0; // Reset regex state
-  while ((match = regex.exec(text)) !== null) {
-    // Add text before match
-    if (match.index > lastIndex) {
-      parts.push(text.substring(lastIndex, match.index));
-    }
-    // Add highlighted match
-    parts.push(
-      <span key={match.index} className={styles.highlight}>
-        {match[0]}
-      </span>
-    );
-    lastIndex = match.index + match[0].length;
-  }
-
-  // Add remaining text
-  if (lastIndex < text.length) {
-    parts.push(text.substring(lastIndex));
-  }
-
-  return parts.length > 0 ? parts : text;
-}
-
 interface OutputSnippetProps {
+  /** The `id` of the <InteractiveCommand> whose output to quote. */
   commandId: string;
+  /** Keep only lines matching this pattern. */
   pattern?: string | RegExp;
-  startPattern?: string | RegExp; // Start of range to extract
-  endPattern?: string | RegExp;   // End of range to extract (exclusive)
+  /** Keep the range from the first line matching startPattern up to (not including) endPattern. */
+  startPattern?: string | RegExp;
+  endPattern?: string | RegExp;
+  /** Keep a 1-indexed line range. */
   startLine?: number;
   endLine?: number;
   title?: string;
@@ -46,135 +21,106 @@ interface OutputSnippetProps {
   children?: React.ReactNode;
 }
 
-function OutputSnippetContent({
-  commandId,
-  pattern,
-  startPattern,
-  endPattern,
-  startLine,
-  endLine,
-  title,
-  maxLines,
-  highlightPattern,
-  children,
-}: OutputSnippetProps): JSX.Element {
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [snippet, setSnippet] = useState('');
-  const [isTruncated, setIsTruncated] = useState(false);
+function toRegex(pattern: string | RegExp, flags: string): RegExp {
+  return typeof pattern === 'string' ? new RegExp(pattern, flags) : pattern;
+}
 
-  // Poll for output updates
-  useEffect(() => {
-    const updateSnippet = () => {
-      const output = getCommandOutput(commandId);
-      if (!output) {
-        setSnippet('');
-        return;
+function extract(output: string, props: OutputSnippetProps): string {
+  const { pattern, startPattern, endPattern, startLine, endLine } = props;
+  if (startPattern || endPattern) {
+    const lines = output.split('\n');
+    let start = 0;
+    let end = lines.length;
+    if (startPattern) {
+      const found = lines.findIndex((line) => toRegex(startPattern, '').test(line));
+      if (found !== -1) start = found;
+    }
+    if (endPattern) {
+      const regex = toRegex(endPattern, '');
+      const found = lines.slice(start + 1).findIndex((line) => regex.test(line));
+      if (found !== -1) end = start + 1 + found;
+    }
+    return lines.slice(start, end).join('\n');
+  }
+  if (pattern) {
+    const matches = output.match(toRegex(pattern, 'gm'));
+    return matches ? matches.join('\n') : '';
+  }
+  if (startLine !== undefined) {
+    const lines = output.split('\n');
+    return lines.slice(startLine - 1, endLine ?? startLine).join('\n');
+  }
+  return output;
+}
+
+function highlight(text: string, pattern: string | RegExp): React.ReactNode[] {
+  const regex = toRegex(pattern, 'g');
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(regex)) {
+    const index = match.index ?? 0;
+    if (match[0].length === 0) continue;
+    if (index > last) parts.push(text.slice(last, index));
+    parts.push(
+      <mark key={index} className={styles.mark}>
+        {match[0]}
+      </mark>,
+    );
+    last = index + match[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+function OutputSnippetContent(props: OutputSnippetProps): React.ReactElement {
+  const { commandId, title, maxLines, highlightPattern, children } = props;
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => subscribeCommandOutputs(() => setVersion((v) => v + 1)), []);
+
+  const { snippet, truncated } = useMemo(() => {
+    const output = getCommandOutput(commandId);
+    if (!output) return { snippet: '', truncated: false };
+    const extracted = extract(output, props);
+    if (maxLines) {
+      const lines = extracted.split('\n');
+      if (lines.length > maxLines) {
+        return { snippet: lines.slice(0, maxLines).join('\n'), truncated: true };
       }
-
-      let extracted = '';
-
-      if (startPattern || endPattern) {
-        // Extract using pattern range (between startPattern and endPattern)
-        const lines = output.split('\n');
-        let startIdx = 0;
-        let endIdx = lines.length;
-
-        if (startPattern) {
-          const startRegex = typeof startPattern === 'string' ? new RegExp(startPattern) : startPattern;
-          startIdx = lines.findIndex(line => startRegex.test(line));
-          if (startIdx === -1) startIdx = 0;
-        }
-
-        if (endPattern) {
-          const endRegex = typeof endPattern === 'string' ? new RegExp(endPattern) : endPattern;
-          const endMatch = lines.slice(startIdx + 1).findIndex(line => endRegex.test(line));
-          if (endMatch !== -1) {
-            endIdx = startIdx + 1 + endMatch;
-          }
-        }
-
-        extracted = lines.slice(startIdx, endIdx).join('\n');
-      } else if (pattern) {
-        // Extract using regex pattern
-        const regex = typeof pattern === 'string' ? new RegExp(pattern, 'gm') : pattern;
-        const matches = output.match(regex);
-        extracted = matches ? matches.join('\n') : '';
-      } else if (startLine !== undefined) {
-        // Extract using line range
-        const lines = output.split('\n');
-        const start = startLine - 1; // Convert to 0-indexed
-        const end = endLine !== undefined ? endLine : start + 1;
-        extracted = lines.slice(start, end).join('\n');
-      } else {
-        // No extraction specified, use full output
-        extracted = output;
-      }
-
-      // Apply maxLines truncation if specified
-      if (maxLines && extracted) {
-        const lines = extracted.split('\n');
-        if (lines.length > maxLines) {
-          setSnippet(lines.slice(0, maxLines).join('\n'));
-          setIsTruncated(true);
-        } else {
-          setSnippet(extracted);
-          setIsTruncated(false);
-        }
-      } else {
-        setSnippet(extracted);
-        setIsTruncated(false);
-      }
-    };
-
-    updateSnippet();
-    const interval = setInterval(updateSnippet, 500); // Poll every 500ms
-    return () => clearInterval(interval);
-  }, [commandId, pattern, startPattern, endPattern, startLine, endLine, maxLines]);
+    }
+    return { snippet: extracted, truncated: false };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version, commandId, props.pattern, props.startPattern, props.endPattern, props.startLine, props.endLine, maxLines]);
 
   if (!snippet) {
     return (
-      <div className={styles.container}>
-        <div className={styles.noOutput}>
-          <em>Run the command above to see the output snippet here.</em>
-        </div>
-      </div>
+      <CellEmpty className={styles.empty}>
+        {title && <strong className={styles.emptyTitle}>{title}</strong>}
+        Run the command above and this excerpt fills in.
+      </CellEmpty>
     );
   }
 
   return (
-    <div className={styles.container}>
+    <Cell className={styles.cell}>
       {title && (
-        <div
-          className={styles.header}
-          onClick={() => setIsCollapsed(!isCollapsed)}
-        >
-          <strong>{title}</strong>
-          <button className={styles.collapseButton}>
-            {isCollapsed ? '▶' : '▼'}
-          </button>
-        </div>
+        <CellHeader>
+          <CellTitle>{title}</CellTitle>
+          <span className={styles.kicker}>output excerpt</span>
+        </CellHeader>
       )}
-
-      {!isCollapsed && (
-        <>
-          <pre className={styles.snippet}>
-            {highlightPattern ? highlightText(snippet, highlightPattern) : snippet}
-            {isTruncated && <span className={styles.ellipsis}>{'\n...'}</span>}
-          </pre>
-          {children && (
-            <div className={styles.explanation}>
-              {children}
-            </div>
-          )}
-        </>
-      )}
-    </div>
+      <pre className={styles.snippet}>
+        {highlightPattern ? highlight(snippet, highlightPattern) : snippet}
+        {truncated && <span className={styles.ellipsis}>{'\n…'}</span>}
+      </pre>
+      {children && <div className={styles.explanation}>{children}</div>}
+    </Cell>
   );
 }
 
-export default function OutputSnippet(props: OutputSnippetProps): JSX.Element {
+export default function OutputSnippet(props: OutputSnippetProps): React.ReactElement {
   return (
-    <BrowserOnly fallback={<div>Loading...</div>}>
+    <BrowserOnly fallback={<div className={styles.loading} />}>
       {() => <OutputSnippetContent {...props} />}
     </BrowserOnly>
   );

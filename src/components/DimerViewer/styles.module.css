@@ -1,6 +1,6 @@
 .container {
-  border: 1px solid var(--ifm-color-emphasis-300);
-  border-radius: 8px;
+  border: 1px solid var(--occ-line);
+  border-radius: var(--occ-cell-radius);
   overflow: hidden;
   margin: 0;
   display: flex;
@@ -12,8 +12,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1rem;
-  background: var(--ifm-color-emphasis-100);
-  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+  background: var(--occ-surface);
+  border-bottom: 1px solid var(--occ-line);
   gap: 1rem;
   flex-wrap: wrap;
 }
@@ -60,14 +60,14 @@
   width: 250px;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--ifm-color-emphasis-300);
+  border-left: 1px solid var(--occ-line);
   background: var(--ifm-background-color);
 }
 
 .listHeader {
   padding: 0.5rem 0.75rem;
-  background: var(--ifm-color-emphasis-100);
-  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+  background: var(--occ-surface);
+  border-bottom: 1px solid var(--occ-line);
   font-weight: 600;
   font-size: 0.8rem;
   color: var(--ifm-color-emphasis-800);
@@ -83,12 +83,12 @@
   cursor: pointer;
   font-size: 0.75rem;
   font-family: var(--ifm-font-family-monospace);
-  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+  border-bottom: 1px solid var(--occ-line);
   transition: background 0.15s;
 }
 
 .listItem:hover {
-  background: var(--ifm-color-emphasis-100);
+  background: var(--occ-surface);
 }
 
 .listItemActive {
@@ -137,7 +137,7 @@
     width: 100%;
     max-height: 200px;
     border-left: none;
-    border-top: 1px solid var(--ifm-color-emphasis-300);
+    border-top: 1px solid var(--occ-line);
   }
 
   .title {

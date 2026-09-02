@@ -2,31 +2,41 @@
 sidebar_position: 1
 ---
 
-# Introduction to OCC
+# Introduction
 
-Welcome to the tutorial for **OCC** (Open Computational Chemistry) - a powerful quantum chemistry toolkit for molecular and crystal structure calculations.
+**OCC** (Open Computational Chemistry) is a C++ library and command-line program for quantum
+chemistry and crystallography: Hartree–Fock and DFT calculations, wavefunction analysis, and the
+lattice energies and growth morphology of molecular crystals.
 
-OCC provides:
-- **Self Consistent Field (SCF)** calculations with Hartree-Fock (HF) various Density Functional Theory (DFT) approximations (B3LYP, PBE, etc.)
-- **Wavefunction analysis** and visualization tools, like calculating electron density grids, electrostatic potential etc.
-- **Crystal structure analysis** including convergence of lattice/binding energies for molecular crystals and isosurfaceevaluation and  properties
-- **Multi-platform support** native binaries on mac, linux, windows, python bindings, web version powered by wasm
+It ships as:
 
-## What You Can Do with OCC
+- `occ`, a command-line program for macOS, Linux and Windows ([releases](https://github.com/peterspackman/occ/releases))
+- `occpy`, a Python package (`pip install occpy`)
+- `@peterspackman/occjs`, a WebAssembly build for JavaScript — the one this site uses
 
-Use it as a command line executable ([try it out](/try))!
+## How these tutorials work
 
-Use it as a python package!
+Every command block in these pages is live. Press **Run** and the command executes in your
+browser: the OCC WebAssembly build is downloaded once (about 30 MB) and then runs in a web worker,
+so the page stays responsive while it works. The status line under each block tells you what
+happened and how long it took.
 
-Use it in the web browser!
+Files you edit or generate are kept in an in-memory filesystem that every block on the site
+shares, so a wavefunction produced by one command can be read by the next — or by the next
+tutorial. Nothing is uploaded anywhere, and the files are gone when you reload.
 
+Every command is editable: change the functional or the basis set, press Enter, and compare.
+The same commands work unchanged with the `occ` binary on your own machine.
 
-## Getting Started
+The examples need a browser with SharedArrayBuffer support (current Chrome, Firefox, Safari and
+Edge). If a block says it can't run, that is why.
 
-This tutorial series will guide you through:
+## Tutorials
 
-1. **Basic SCF Calculations** - Some quick quantum chemistry calculation with water
-2. **Wavefunction Analysis** - Visualizing electronic structure, MOs and more
-3. **Estimate Binding energies of molecular crystals** - Understanding molecular crystals
-4. **Crystal Growth & Morphology** - Predicting crystal shapes
-5. **Advanced Features** - Web integration and interactive visualization
+1. [Basic SCF calculations](./basic-scf-calculations) — a DFT calculation on water, and how to read the output
+2. [Wavefunction analysis](./wavefunction-analysis) — electron density, electrostatic potential and orbitals as cube files
+3. [Crystal lattice energies](./crystal-lattice-energies) — interaction energies and the lattice energy of a molecular crystal
+4. [Crystal growth and morphology](./crystal-growth-morphology) — predicting crystal shape in vacuum and in solvent
+5. [References](./references) — how to cite OCC and the methods it implements
+
+Prefer a shell? [Open the terminal](/try) for the full command line in your browser.

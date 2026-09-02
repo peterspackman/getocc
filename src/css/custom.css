@@ -1,11 +1,31 @@
 /**
- * Tokyo Night Theme for Docusaurus
- * Simplified - just core Infima color variables
+ * OCC site theme.
+ *
+ * Palette: Tokyo Night Day (light) and Tokyo Night Storm (dark).
+ * Type: the reader's own system faces — San Francisco, Segoe UI, Roboto — with
+ * ui-monospace for anything that is a command, a filename, a coordinate or a
+ * number OCC printed. No webfont download, and no flash of fallback text.
+ *
+ * The --occ-* tokens are shared by the interactive "cell" components under
+ * src/components (Cell, InteractiveCommand, EditableFile, OutputSnippet, …).
  */
 
-/* Tokyo Night Day (Light Mode) */
 :root {
-  /* Primary colors */
+  --ifm-font-family-base: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --ifm-font-family-monospace: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+  --ifm-line-height-base: 1.6;
+  --ifm-heading-font-weight: 600;
+  --ifm-heading-line-height: 1.2;
+  --ifm-h1-font-size: 2rem;
+  --ifm-h2-font-size: 1.5rem;
+  --ifm-h3-font-size: 1.2rem;
+  --ifm-h4-font-size: 1rem;
+  --ifm-code-font-size: 90%;
+  --ifm-global-radius: 6px;
+
+  /* Tokyo Night Day */
   --ifm-color-primary: #2e7de9;
   --ifm-color-primary-dark: #1a6dd6;
   --ifm-color-primary-darker: #1865ca;
@@ -14,13 +34,36 @@
   --ifm-color-primary-lighter: #5c95f2;
   --ifm-color-primary-lightest: #7aa7f5;
 
-  --ifm-code-font-size: 95%;
+  /* Infima leaves this `transparent` in light mode; the cells paint with it, so
+     give it a real value rather than relying on the body showing through. */
+  --ifm-background-color: #ffffff;
+  --ifm-background-surface-color: #f6f7fa;
+  --ifm-navbar-background-color: var(--ifm-background-color);
+  --ifm-navbar-shadow: inset 0 -1px 0 var(--occ-line);
+  --ifm-footer-background-color: #1a1b26;
+  --ifm-toc-border-color: var(--occ-line);
   --docusaurus-highlighted-code-line-bg: rgba(46, 125, 233, 0.1);
+
+  --occ-ink: #1a1b26;
+  --occ-muted: #6b7089;
+  --occ-line: #e1e4ec;
+  --occ-line-strong: #c9cedb;
+  --occ-surface: #f6f7fa;
+  --occ-mono-bg: #fbfbfd;
+  --occ-accent: var(--ifm-color-primary);
+  --occ-accent-soft: rgba(46, 125, 233, 0.1);
+  --occ-red: #d4283f;
+  --occ-red-soft: rgba(212, 40, 63, 0.1);
+  --occ-green: #587539;
+  --occ-green-soft: rgba(88, 117, 57, 0.12);
+  --occ-amber: #8c6c3e;
+  --occ-amber-soft: rgba(140, 108, 62, 0.14);
+  --occ-cell-radius: 6px;
+  --occ-mono-size: 0.8125rem;
 }
 
-/* Tokyo Night Storm (Dark Mode) */
+/* Tokyo Night Storm */
 [data-theme='dark'] {
-  /* Primary colors */
   --ifm-color-primary: #7aa2f7;
   --ifm-color-primary-dark: #5a8ede;
   --ifm-color-primary-darker: #4d84d8;
@@ -29,15 +72,65 @@
   --ifm-color-primary-lighter: #a8bfff;
   --ifm-color-primary-lightest: #c4d5ff;
 
-  --docusaurus-highlighted-code-line-bg: rgba(122, 162, 247, 0.1);
+  --ifm-background-color: #1a1b26;
+  --ifm-background-surface-color: #1f2335;
+  --ifm-navbar-background-color: var(--ifm-background-color);
+  --ifm-color-content: #c0caf5;
+  --ifm-color-emphasis-100: #24283b;
+  --ifm-color-emphasis-200: #2f3549;
+  --ifm-color-emphasis-300: #3b4261;
+  --ifm-color-emphasis-400: #545c7e;
+  --ifm-code-background: #24283b;
+  --ifm-footer-background-color: #16161e;
+  --docusaurus-highlighted-code-line-bg: rgba(122, 162, 247, 0.12);
+
+  --occ-ink: #c0caf5;
+  --occ-muted: #828bb8;
+  --occ-line: #2b3045;
+  --occ-line-strong: #3b4261;
+  --occ-surface: #1f2335;
+  --occ-mono-bg: #16161e;
+  --occ-accent-soft: rgba(122, 162, 247, 0.14);
+  --occ-red: #f7768e;
+  --occ-red-soft: rgba(247, 118, 142, 0.14);
+  --occ-green: #9ece6a;
+  --occ-green-soft: rgba(158, 206, 106, 0.14);
+  --occ-amber: #e0af68;
+  --occ-amber-soft: rgba(224, 175, 104, 0.16);
 }
 
-/* Hide external link icon */
-.navbar__item .navbar__link[href*="http"]::after,
+/* Infima scales document headings up on their own selectors (.markdown h1:first-child
+   is 3rem, .markdown > h2 is 2rem, > h3 is 1.5rem). Match that specificity to keep
+   a tighter scale with clear steps between levels. */
+.markdown h1:first-child {
+  --ifm-h1-font-size: 2.25rem;
+}
+
+.markdown > h2 {
+  --ifm-h2-font-size: 1.5rem;
+}
+
+.markdown > h3 {
+  --ifm-h3-font-size: 1.2rem;
+}
+
+/* Headings: tighter tracking, less shouty document title */
+h1,
+h2 {
+  letter-spacing: -0.015em;
+}
+
+.navbar__title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Hide external link icons on navbar items and new-tab links */
+.navbar__item .navbar__link[href*='http']::after,
 .navbar__link--external::after {
   display: none !important;
 }
 
-a[target="_blank"]::after {
+a[target='_blank']::after {
   content: none !important;
 }

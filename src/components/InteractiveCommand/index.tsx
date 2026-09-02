@@ -1,24 +1,107 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
+import clsx from 'clsx';
 import { vfsManager } from './vfsManager';
 import { setCommandOutput } from '../OutputSnippet/commandOutputs';
-import { SharedArrayBufferStatus } from '../SharedArrayBufferStatus';
+import { useSharedArrayBufferSupport } from '../SharedArrayBufferStatus';
+import { Cell, CellHeader, CellActions, CellButton, CellFooter, Chip } from '../Cell';
+import { isSystemPath } from '@site/src/lib/shell/systemPaths';
 import styles from './styles.module.css';
+
+// Messages posted back by static/occ-run-worker.js
+type RunWorkerMessage = {
+  type: 'output' | 'error' | 'ready' | 'exit';
+  text?: string;
+  code?: number;
+  files?: Record<string, Uint8Array>;
+};
+
+type HighlightTone = 'highlight' | 'info' | 'success' | 'warning' | 'error';
 
 interface HighlightPattern {
   pattern: string | RegExp;
-  className?: 'highlight' | 'info' | 'success' | 'warning' | 'error';
+  className?: HighlightTone;
   label?: string;
 }
 
 interface InteractiveCommandProps {
+  /** Register the output under this id so <OutputSnippet commandId=…> can quote it. */
   id?: string;
   command: string;
-  inputFiles?: { [filename: string]: string };
+  /** Files written into the shared filesystem before the command runs. */
+  inputFiles?: Record<string, string>;
+  /** Files the command should produce; listed until it has actually run. */
   expectedOutputs?: string[];
-  language?: string;
   maxHeight?: string;
   highlights?: HighlightPattern[];
+}
+
+type RunState =
+  | { kind: 'idle' }
+  | { kind: 'running'; startedAt: number }
+  | { kind: 'done'; ms: number; code: number }
+  | { kind: 'stopped'; ms: number }
+  | { kind: 'failed'; message: string };
+
+function formatSeconds(ms: number): string {
+  return `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`;
+}
+
+function displayName(path: string): string {
+  return path.startsWith('/') ? path.slice(1) : path;
+}
+
+const TONE_CLASS: Record<HighlightTone, string> = {
+  highlight: styles.highlight,
+  info: styles.info,
+  success: styles.success,
+  warning: styles.warning,
+  error: styles.error,
+};
+
+function highlightLine(line: string, highlights: HighlightPattern[]): React.ReactNode[] {
+  let segments: React.ReactNode[] = [line];
+  highlights.forEach((highlight, hi) => {
+    const source = highlight.pattern;
+    const regex =
+      typeof source === 'string'
+        ? new RegExp(source, 'g')
+        : new RegExp(source.source, source.flags.includes('g') ? source.flags : `${source.flags}g`);
+    segments = segments.flatMap((segment, si) => {
+      if (typeof segment !== 'string') return [segment];
+      const out: React.ReactNode[] = [];
+      let last = 0;
+      for (const match of segment.matchAll(regex)) {
+        const index = match.index ?? 0;
+        if (match[0].length === 0) continue;
+        if (index > last) out.push(segment.slice(last, index));
+        out.push(
+          <mark
+            key={`${hi}-${si}-${index}`}
+            className={clsx(styles.mark, TONE_CLASS[highlight.className ?? 'highlight'])}
+            title={highlight.label}
+          >
+            {match[0]}
+          </mark>,
+        );
+        last = index + match[0].length;
+      }
+      if (last < segment.length) out.push(segment.slice(last));
+      return out;
+    });
+  });
+  return segments;
+}
+
+function renderOutput(output: string, highlights: HighlightPattern[]): React.ReactNode {
+  if (highlights.length === 0) return output;
+  const lines = output.split('\n');
+  return lines.map((line, i) => (
+    <React.Fragment key={i}>
+      {highlightLine(line, highlights)}
+      {i < lines.length - 1 ? '\n' : null}
+    </React.Fragment>
+  ));
 }
 
 function InteractiveCommandContent({
@@ -26,454 +109,263 @@ function InteractiveCommandContent({
   command,
   inputFiles = {},
   expectedOutputs = [],
-  language = 'bash',
-  maxHeight = '500px',
+  maxHeight = '420px',
   highlights = [],
-}: InteractiveCommandProps): JSX.Element {
-  const [output, setOutput] = useState<string>('');
-  const [isRunning, setIsRunning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [generatedFiles, setGeneratedFiles] = useState<{ [filename: string]: any }>({});
-  const [availableFiles, setAvailableFiles] = useState<string[]>([]);
-  const [editedCommand, setEditedCommand] = useState<string>(command);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isOutputCollapsed, setIsOutputCollapsed] = useState(false);
-  const [activeFileTab, setActiveFileTab] = useState<'input' | 'output'>('input');
+}: InteractiveCommandProps): React.ReactElement {
+  const [editedCommand, setEditedCommand] = useState(command);
+  const [output, setOutput] = useState('');
+  const [state, setState] = useState<RunState>({ kind: 'idle' });
+  const [produced, setProduced] = useState<Record<string, Uint8Array>>({});
+  const [collapsed, setCollapsed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(0);
   const workerRef = useRef<Worker | null>(null);
   const outputRef = useRef<HTMLPreElement | null>(null);
+  const support = useSharedArrayBufferSupport();
 
-  // Subscribe to VFS changes
-  useEffect(() => {
-    const updateAvailableFiles = () => {
-      setAvailableFiles(vfsManager.getFilePaths());
-    };
-    updateAvailableFiles();
-    const unsubscribe = vfsManager.subscribe(updateAvailableFiles);
-    return unsubscribe;
-  }, []);
+  const running = state.kind === 'running';
+  const unsupported = support !== null && !support.isSupported;
 
-  // Auto-scroll output to bottom when it updates
+  // Live elapsed time while a command runs
   useEffect(() => {
-    if (outputRef.current && !isOutputCollapsed) {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, [running]);
+
+  useEffect(() => {
+    if (outputRef.current && !collapsed) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
-  }, [output, isOutputCollapsed]);
+  }, [output, collapsed]);
 
-  // Store output if id is provided
   useEffect(() => {
-    if (id && output) {
-      setCommandOutput(id, output);
-    }
+    if (id && output) setCommandOutput(id, output);
   }, [id, output]);
 
-  // Auto-switch to output tab when files are generated
-  useEffect(() => {
-    if (Object.keys(generatedFiles).length > 0) {
-      setActiveFileTab('output');
+  // Don't leave a worker running if the page navigates away mid-command
+  useEffect(() => () => workerRef.current?.terminate(), []);
+
+  const run = () => {
+    const parts = editedCommand.trim().split(/\s+/);
+    if (parts[0] !== 'occ') {
+      setState({ kind: 'failed', message: 'Command must start with "occ"' });
+      return;
     }
-  }, [generatedFiles]);
 
-  const runCommand = async () => {
+    const startedAt = Date.now();
     setOutput('');
-    setError(null);
-    setGeneratedFiles({});
-    setIsRunning(true);
-    setIsEditing(false);
-    setIsOutputCollapsed(false);
+    setProduced({});
+    setCollapsed(false);
+    setNow(startedAt);
+    setState({ kind: 'running', startedAt });
 
-    try {
-      // Parse command to extract OCC args
-      const parts = editedCommand.trim().split(/\s+/);
-      if (parts[0] !== 'occ') {
-        setError('Command must start with "occ"');
-        setIsRunning(false);
+    // Everything already in the shared filesystem, plus this block's own inputs
+    const files = vfsManager.getFiles();
+    const encoder = new TextEncoder();
+    for (const [name, content] of Object.entries(inputFiles)) {
+      files['/' + name] = encoder.encode(content);
+    }
+    const before = new Set(Object.keys(files));
+
+    const worker = new Worker('/occ-run-worker.js', { type: 'module' });
+    workerRef.current = worker;
+    const finish = () => {
+      worker.terminate();
+      workerRef.current = null;
+    };
+
+    worker.onmessage = (e: MessageEvent<RunWorkerMessage>) => {
+      const { type, text, code, files: outputFiles } = e.data;
+      if (type === 'output' || type === 'error') {
+        setOutput((prev) => prev + text + '\n');
         return;
       }
-      const args = parts.slice(1);
+      if (type !== 'exit') return;
 
-      // Prepare files object with input files AND existing VFS files
-      const files: Record<string, Uint8Array> = {};
-
-      // First, load all existing files from the shared VFS
-      const existingFiles = vfsManager.getFiles();
-      Object.assign(files, existingFiles);
-
-      // Then add/override with provided input files
-      for (const [filename, content] of Object.entries(inputFiles)) {
-        const encoder = new TextEncoder();
-        files['/' + filename] = encoder.encode(content);
-      }
-
-      // Track which files existed before command
-      const initialFiles = new Set(Object.keys(files));
-
-      // Create OCC run worker
-      const worker = new Worker('/occ-run-worker.js');
-      workerRef.current = worker;
-
-      worker.onmessage = (e) => {
-        const { type, text, code, files: outputFiles } = e.data;
-
-        switch (type) {
-          case 'output':
-            setOutput((prev) => prev + text + '\n');
-            break;
-          case 'error':
-            setOutput((prev) => prev + text + '\n');
-            break;
-          case 'ready':
-            // Worker is ready
-            break;
-          case 'exit':
-            // Command finished
-            if (outputFiles) {
-              // Filter to only show newly created files (not input files or system files)
-              const newFiles: Record<string, any> = {};
-              const vfsFiles: Record<string, Uint8Array> = {};
-
-              for (const [path, content] of Object.entries(outputFiles)) {
-                const isSystemFile =
-                  path.startsWith('/basis/') ||
-                  path.startsWith('/methods/') ||
-                  path.startsWith('/solvent/') ||
-                  path.startsWith('/lib/') ||
-                  path.startsWith('/usr/') ||
-                  path.startsWith('/etc/') ||
-                  path.startsWith('/dev/') ||
-                  path === '/dev/null' ||
-                  path === '/sgdata.json';
-
-                // Add all user files to VFS (not system files)
-                if (!isSystemFile) {
-                  vfsFiles[path] = content;
-                }
-
-                // Show only newly created files (not pre-existing)
-                if (!initialFiles.has(path) && !isSystemFile) {
-                  newFiles[path] = content;
-                }
-              }
-
-              // Update the shared VFS with all generated files
-              vfsManager.addFiles(vfsFiles);
-              setGeneratedFiles(newFiles);
-            }
-            worker.terminate();
-            workerRef.current = null;
-            setIsRunning(false);
-            if (code !== 0) {
-              setError(`Command exited with code ${code}`);
-            }
-            break;
+      if (outputFiles) {
+        const kept: Record<string, Uint8Array> = {};
+        const fresh: Record<string, Uint8Array> = {};
+        for (const [path, content] of Object.entries(outputFiles)) {
+          if (isSystemPath(path)) continue;
+          kept[path] = content;
+          if (!before.has(path)) fresh[path] = content;
         }
-      };
+        vfsManager.addFiles(kept);
+        setProduced(fresh);
+      }
+      finish();
+      setState({ kind: 'done', ms: Date.now() - startedAt, code: code ?? 0 });
+    };
 
-      worker.onerror = (err) => {
-        setError(err.message);
-        setIsRunning(false);
-        worker.terminate();
-        workerRef.current = null;
-      };
+    worker.onerror = (err) => {
+      finish();
+      setState({ kind: 'failed', message: err.message || 'The worker failed to start' });
+    };
 
-      // Send command to worker
-      worker.postMessage({
-        command: args.join(' '),
-        cwd: '/',
-        files: files,
-      });
-    } catch (err) {
-      setError(err.message);
-      setIsRunning(false);
-    }
+    worker.postMessage({ command: parts.slice(1).join(' '), cwd: '/', files });
   };
 
-  const downloadFile = (filename: string) => {
-    const content = generatedFiles[filename];
-    if (!content) return;
+  const stop = () => {
+    if (state.kind !== 'running') return;
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    setState({ kind: 'stopped', ms: Date.now() - state.startedAt });
+  };
 
-    const blob = new Blob([content], { type: 'application/octet-stream' });
-    const url = URL.createObjectURL(blob);
+  const copy = () => {
+    navigator.clipboard.writeText(editedCommand).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
+  const download = (path: string) => {
+    const content = produced[path];
+    if (!content) return;
+    const url = URL.createObjectURL(new Blob([content], { type: 'application/octet-stream' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename.split('/').pop() || 'download';
+    a.download = path.split('/').pop() || 'download';
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(editedCommand);
-  };
-
-  const resetCommand = () => {
-    setEditedCommand(command);
-    setIsEditing(false);
-  };
-
-  const stopCommand = () => {
-    if (workerRef.current) {
-      workerRef.current.terminate();
-      workerRef.current = null;
-      setIsRunning(false);
-      setOutput((prev) => prev + '\n[Command interrupted by user]\n');
+  const status = ((): { tone: 'ok' | 'busy' | 'warn' | 'bad'; text: string; title?: string } => {
+    if (unsupported) {
+      return {
+        tone: 'bad',
+        text: "Can't run here — this browser doesn't provide SharedArrayBuffer",
+        title:
+          'OCC needs shared memory, which browsers only enable on cross-origin isolated pages. Current Chrome, Firefox, Safari and Edge all support it.',
+      };
     }
-  };
-
-  const generatedFileNames = Object.keys(generatedFiles);
-
-  // Function to apply highlights to output
-  const renderHighlightedOutput = () => {
-    if (highlights.length === 0 || !output) {
-      return output;
+    switch (state.kind) {
+      case 'idle':
+        return {
+          tone: 'ok',
+          text: 'Ready',
+          title: 'Runs in a web worker in this tab. Nothing is uploaded.',
+        };
+      case 'running':
+        return { tone: 'busy', text: `Running · ${formatSeconds(Math.max(0, now - state.startedAt))}` };
+      case 'done':
+        return state.code === 0
+          ? { tone: 'ok', text: `Done · ${formatSeconds(state.ms)}` }
+          : { tone: 'bad', text: `Exited with code ${state.code} · ${formatSeconds(state.ms)}` };
+      case 'stopped':
+        return { tone: 'warn', text: `Stopped · ${formatSeconds(state.ms)}` };
+      case 'failed':
+        return { tone: 'bad', text: state.message };
     }
+  })();
 
-    const lines = output.split('\n');
-    const highlightedLines: JSX.Element[] = [];
+  const toneClass = {
+    ok: styles.toneOk,
+    busy: styles.toneBusy,
+    warn: styles.toneWarn,
+    bad: styles.toneBad,
+  }[status.tone];
 
-    lines.forEach((line, lineIndex) => {
-      let processedLine: (string | JSX.Element)[] = [line];
-
-      // Apply each highlight pattern
-      highlights.forEach((highlight, highlightIndex) => {
-        const regex = typeof highlight.pattern === 'string'
-          ? new RegExp(highlight.pattern, 'g')
-          : highlight.pattern;
-
-        const newProcessedLine: (string | JSX.Element)[] = [];
-
-        processedLine.forEach((segment) => {
-          if (typeof segment === 'string') {
-            let lastIndex = 0;
-            const matches: RegExpExecArray[] = [];
-            let match: RegExpExecArray | null;
-
-            // Reset regex
-            regex.lastIndex = 0;
-
-            // Collect all matches
-            while ((match = regex.exec(segment)) !== null) {
-              matches.push({ ...match } as RegExpExecArray);
-              // Prevent infinite loop on zero-length matches
-              if (match.index === regex.lastIndex) {
-                regex.lastIndex++;
-              }
-            }
-
-            if (matches.length === 0) {
-              newProcessedLine.push(segment);
-            } else {
-              matches.forEach((m, i) => {
-                // Add text before match
-                if (m.index > lastIndex) {
-                  newProcessedLine.push(segment.substring(lastIndex, m.index));
-                }
-                // Add highlighted match
-                const className = highlight.className || 'highlight';
-                newProcessedLine.push(
-                  <span
-                    key={`${lineIndex}-${highlightIndex}-${i}`}
-                    className={styles[className]}
-                    title={highlight.label}
-                  >
-                    {m[0]}
-                  </span>
-                );
-                lastIndex = m.index + m[0].length;
-              });
-
-              // Add remaining text
-              if (lastIndex < segment.length) {
-                newProcessedLine.push(segment.substring(lastIndex));
-              }
-            }
-          } else {
-            newProcessedLine.push(segment);
-          }
-        });
-
-        processedLine = newProcessedLine;
-      });
-
-      highlightedLines.push(
-        <React.Fragment key={lineIndex}>
-          {processedLine}
-          {lineIndex < lines.length - 1 && '\n'}
-        </React.Fragment>
-      );
-    });
-
-    return highlightedLines;
-  };
+  const inputs = Object.keys(inputFiles);
+  const producedPaths = Object.keys(produced);
+  const showExpected = producedPaths.length === 0 && expectedOutputs.length > 0;
+  const showFiles = inputs.length > 0 || producedPaths.length > 0 || showExpected;
 
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <div className={styles.commandBlock}>
-          {isEditing ? (
-            <input
-              type="text"
-              value={editedCommand}
-              onChange={(e) => setEditedCommand(e.target.value)}
-              onBlur={() => setIsEditing(false)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  runCommand();
-                } else if (e.key === 'Escape') {
-                  resetCommand();
-                }
-              }}
-              className={styles.commandInput}
-              autoFocus
-            />
-          ) : (
-            <code
-              className={styles.command}
-              onClick={() => setIsEditing(true)}
-              title="Click to edit"
-            >
-              {editedCommand}
-            </code>
-          )}
-        </div>
-        <div className={styles.actions}>
+    <Cell className={styles.cell}>
+      <CellHeader className={styles.header}>
+        <span className={styles.prompt} aria-hidden="true">
+          $
+        </span>
+        <input
+          className={styles.command}
+          value={editedCommand}
+          onChange={(e) => setEditedCommand(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !running) {
+              e.preventDefault();
+              run();
+            } else if (e.key === 'Escape') {
+              setEditedCommand(command);
+            }
+          }}
+          spellCheck={false}
+          autoComplete="off"
+          aria-label="Command to run"
+        />
+        <CellActions>
           {editedCommand !== command && (
-            <button
-              onClick={resetCommand}
-              className={styles.button}
-              title="Reset to original command"
-            >
+            <CellButton onClick={() => setEditedCommand(command)} title="Restore the original command">
               Reset
-            </button>
+            </CellButton>
           )}
-          <button
-            onClick={copyToClipboard}
-            className={styles.button}
-            title="Copy command to clipboard"
-          >
-            Copy
-          </button>
-          <button
-            onClick={isRunning ? stopCommand : runCommand}
-            className={`${styles.button} ${isRunning ? styles.stopButton : styles.runButton}`}
-            title={isRunning ? "Stop command" : "Run command in browser"}
-          >
-            {isRunning ? 'Stop' : 'Run'}
-          </button>
-        </div>
-      </div>
+          <CellButton onClick={copy} title="Copy the command">
+            {copied ? 'Copied' : 'Copy'}
+          </CellButton>
+          {running ? (
+            <CellButton variant="danger" onClick={stop}>
+              Stop
+            </CellButton>
+          ) : (
+            <CellButton variant="primary" onClick={run} disabled={unsupported} title="Run in your browser">
+              Run
+            </CellButton>
+          )}
+        </CellActions>
+        <div className={clsx(styles.progress, running && styles.progressActive)} aria-hidden="true" />
+      </CellHeader>
 
-      {(Object.keys(inputFiles).length > 0 || generatedFileNames.length > 0) && (
-        <div className={styles.fileTabsContainer}>
-          <div className={styles.fileTabs}>
-            {Object.keys(inputFiles).length > 0 && (
-              <button
-                className={`${styles.fileTab} ${activeFileTab === 'input' ? styles.fileTabActive : ''}`}
-                onClick={() => setActiveFileTab('input')}
-              >
-                Input Files ({Object.keys(inputFiles).length})
-              </button>
-            )}
-            {generatedFileNames.length > 0 && (
-              <button
-                className={`${styles.fileTab} ${activeFileTab === 'output' ? styles.fileTabActive : ''}`}
-                onClick={() => setActiveFileTab('output')}
-              >
-                Output Files ({generatedFileNames.length})
-              </button>
-            )}
-          </div>
-          <div className={styles.fileTabContent}>
-            {activeFileTab === 'input' && Object.keys(inputFiles).length > 0 && (
-              <ul className={styles.inputFilesList}>
-                {Object.keys(inputFiles).map((filename) => (
-                  <li key={filename}>
-                    <code>{filename}</code>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {activeFileTab === 'output' && generatedFileNames.length > 0 && (
-              <div className={styles.fileGrid}>
-                {generatedFileNames.map((filename) => (
-                  <div
-                    key={filename}
-                    className={styles.fileItem}
-                    onClick={() => downloadFile(filename)}
-                    title="Click to download"
-                  >
-                    <span className={styles.fileName}>
-                      {filename.startsWith('/') ? filename.slice(1) : filename}
-                    </span>
-                    <span className={styles.downloadIcon}>↓</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+      {output && !collapsed && (
+        <pre ref={outputRef} className={styles.output} style={{ maxHeight }}>
+          {renderOutput(output, highlights)}
+        </pre>
       )}
 
-      {availableFiles.length > 0 && Object.keys(inputFiles).length === 0 && generatedFileNames.length === 0 && (
-        <div className={styles.availableFiles}>
-          <strong>Available files from previous commands:</strong>
-          <div className={styles.fileChips}>
-            {availableFiles.map((filename) => (
-              <span key={filename} className={styles.fileChip}>
-                {filename.startsWith('/') ? filename.slice(1) : filename}
-              </span>
+      <CellFooter className={styles.footer}>
+        <span className={clsx(styles.status, toneClass)} title={status.title} role="status">
+          <span className={styles.dot} aria-hidden="true" />
+          {status.text}
+        </span>
+        {showFiles && (
+          <span className={styles.files}>
+            {inputs.map((name) => (
+              <Chip key={name} title="Input file">
+                {name}
+              </Chip>
             ))}
-          </div>
-        </div>
-      )}
-
-      {output && (
-        <div className={styles.output}>
-          <div
-            className={styles.outputHeader}
-            onClick={() => setIsOutputCollapsed(!isOutputCollapsed)}
-          >
-            <strong>Output</strong>
-            <button className={styles.collapseButton}>
-              {isOutputCollapsed ? '▶' : '▼'}
-            </button>
-          </div>
-          {!isOutputCollapsed && (
-            <pre
-              ref={outputRef}
-              className={styles.outputContent}
-              style={{ maxHeight }}
-            >
-              {renderHighlightedOutput()}
-            </pre>
-          )}
-        </div>
-      )}
-
-      {error && (
-        <div className={styles.error}>
-          <strong>Error:</strong> {error}
-        </div>
-      )}
-
-      <div className={styles.footer}>
-        {expectedOutputs.length > 0 && !isRunning && generatedFileNames.length === 0 && !output && (
-          <div className={styles.expectedOutputs}>
-            <small>
-              Expected outputs: {expectedOutputs.join(', ')}
-            </small>
-          </div>
+            {inputs.length > 0 && (producedPaths.length > 0 || showExpected) && (
+              <span className={styles.arrow} aria-hidden="true">
+                →
+              </span>
+            )}
+            {producedPaths.map((path) => (
+              <Chip key={path} onClick={() => download(path)} title="Download">
+                {displayName(path)} <span aria-hidden="true">↓</span>
+              </Chip>
+            ))}
+            {showExpected &&
+              expectedOutputs.map((name) => (
+                <Chip key={name} muted title="Produced when the command runs">
+                  {name}
+                </Chip>
+              ))}
+          </span>
         )}
-        <div className={styles.statusIndicator}>
-          <SharedArrayBufferStatus position="inline" showText={false} />
-        </div>
-      </div>
-    </div>
+        {output && (
+          <button type="button" className={styles.toggle} onClick={() => setCollapsed((c) => !c)}>
+            {collapsed ? 'Show output' : 'Hide output'}
+          </button>
+        )}
+      </CellFooter>
+    </Cell>
   );
 }
 
-// Wrapper component with BrowserOnly to avoid SSR issues
-export default function InteractiveCommand(props: InteractiveCommandProps): JSX.Element {
+// Client-only: uses Worker, SharedArrayBuffer and the in-memory filesystem
+export default function InteractiveCommand(props: InteractiveCommandProps): React.ReactElement {
   return (
-    <BrowserOnly fallback={<div>Loading...</div>}>
+    <BrowserOnly fallback={<div className={styles.loading}>Loading…</div>}>
       {() => <InteractiveCommandContent {...props} />}
     </BrowserOnly>
   );

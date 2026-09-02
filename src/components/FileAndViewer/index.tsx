@@ -5,7 +5,7 @@ interface FileAndViewerProps {
   children: [ReactNode, ReactNode]; // Expect exactly two children
 }
 
-export default function FileAndViewer({ children }: FileAndViewerProps): JSX.Element {
+export default function FileAndViewer({ children }: FileAndViewerProps): React.ReactElement {
   const [leftChild, rightChild] = children;
 
   return (

@@ -1,8 +1,8 @@
 .container {
   position: relative;
   display: block;
-  border: 1px solid var(--ifm-color-emphasis-200);
-  border-radius: 8px;
+  border: 1px solid var(--occ-line);
+  border-radius: var(--occ-cell-radius);
   overflow: hidden;
   /* Match the page background so the WebGL canvas blends seamlessly. The
      border defines the card, not a contrasting surface fill. */
@@ -54,7 +54,7 @@
   display: flex;
   gap: 4px;
   background: var(--ifm-background-color);
-  border: 1px solid var(--ifm-color-emphasis-200);
+  border: 1px solid var(--occ-line);
   border-radius: 6px;
   padding: 4px;
   font-size: 0.8rem;
@@ -71,7 +71,7 @@
 }
 
 .toolbar button:hover {
-  background: var(--ifm-color-emphasis-100);
+  background: var(--occ-surface);
 }
 
 .toolbar button.active {
@@ -88,7 +88,7 @@
   align-items: center;
   gap: 8px;
   background: var(--ifm-background-color);
-  border: 1px solid var(--ifm-color-emphasis-200);
+  border: 1px solid var(--occ-line);
   border-radius: 6px;
   padding: 6px 10px;
   font-size: 0.8rem;

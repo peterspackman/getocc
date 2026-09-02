@@ -45,9 +45,11 @@ class VFSManager {
   }
 
   // Subscribe to file changes
-  subscribe(listener: (files: Record<string, Uint8Array>) => void) {
+  subscribe(listener: (files: Record<string, Uint8Array>) => void): () => void {
     this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   // Notify all listeners of changes

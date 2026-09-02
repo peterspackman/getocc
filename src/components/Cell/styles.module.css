@@ -1,0 +1,155 @@
+.cell {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--occ-line);
+  border-radius: var(--occ-cell-radius);
+  background: var(--ifm-background-color);
+  overflow: hidden;
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding: 0 0.375rem 0 0.75rem;
+  background: var(--occ-surface);
+  border-bottom: 1px solid var(--occ-line);
+}
+
+.title {
+  font: 500 0.8125rem/1.2 var(--ifm-font-family-base);
+  color: var(--occ-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titleMono {
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  border-top: 1px solid var(--occ-line);
+  font: 400 0.75rem/1.4 var(--ifm-font-family-monospace);
+  color: var(--occ-muted);
+}
+
+.button {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--occ-ink);
+  font: 500 0.75rem/1 var(--ifm-font-family-base);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--occ-accent-soft);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--occ-accent);
+  outline-offset: 1px;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primary {
+  min-width: 3.5rem;
+  background: var(--occ-accent);
+  border-color: var(--occ-accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ifm-color-primary-dark);
+  border-color: var(--ifm-color-primary-dark);
+}
+
+.danger {
+  min-width: 3.5rem;
+  background: var(--occ-red);
+  border-color: var(--occ-red);
+  color: #fff;
+  font-weight: 600;
+}
+
+.danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+  background: var(--occ-red);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--occ-line-strong);
+  border-radius: var(--occ-cell-radius);
+  color: var(--occ-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.empty code {
+  font-size: 0.85em;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--occ-line-strong);
+  border-radius: 4px;
+  background: var(--ifm-background-color);
+  color: var(--occ-ink);
+  font: 400 0.75rem/1.4 var(--ifm-font-family-monospace);
+  white-space: nowrap;
+}
+
+.chipMuted {
+  border-style: dashed;
+  color: var(--occ-muted);
+}
+
+.chipButton {
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.chipButton:hover {
+  border-color: var(--occ-accent);
+  color: var(--occ-accent);
+}
+
+.chipButton:focus-visible {
+  outline: 2px solid var(--occ-accent);
+  outline-offset: 1px;
+}
