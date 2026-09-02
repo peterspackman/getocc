@@ -1,0 +1,120 @@
+---
+sidebar_label: References
+sidebar_position: 6
+---
+
+# References & Citation
+
+If you use OCC in your research, please cite the relevant publications below. Always cite the methods and models you actually used — not just OCC itself — alongside the core dependencies and any underlying functionals.
+
+## Citing OCC
+
+The primary reference for the OCC software is the JOSS paper:
+
+> Spackman, P. R. (2026). Open Computational Chemistry (OCC) — A portable software library and program for quantum chemistry and crystallography. *Journal of Open Source Software*, **11**(117), 9609. [doi:10.21105/joss.09609](https://doi.org/10.21105/joss.09609)
+
+```bibtex
+@article{Spackman2026OCC,
+  author  = {Spackman, Peter R.},
+  title   = {{Open Computational Chemistry (OCC) -- A portable software library and program for quantum chemistry and crystallography}},
+  journal = {Journal of Open Source Software},
+  volume  = {11},
+  number  = {117},
+  pages   = {9609},
+  year    = {2026},
+  doi     = {10.21105/joss.09609},
+  publisher = {The Open Journal}
+}
+```
+
+To cite a specific release of the software (reproducibility), use the [Zenodo DOI](https://doi.org/10.5281/zenodo.10703204) — each version has its own DOI; the link above resolves to the latest.
+
+```bibtex
+@software{occ_zenodo,
+  author    = {Spackman, Peter R.},
+  title     = {{OCC: Open Computational Chemistry}},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.10703204},
+  url       = {https://doi.org/10.5281/zenodo.10703204}
+}
+```
+
+## Intermolecular Interaction Energy Models
+
+### CE-1p (default in OCC and CrystalExplorer)
+
+The current single-parameter model, calibrated against ωB97M-V/def2-QZVP reference interaction energies and recommended for most molecular-crystal applications:
+
+> Spackman, P. R., Spackman, M. A., & Gale, J. D. (2023). A transferable quantum mechanical energy model for intermolecular interactions using a single empirical parameter. *IUCrJ*, **10**(6), 754–765. [doi:10.1107/S2052252523008941](https://doi.org/10.1107/S2052252523008941)
+
+```bibtex
+@article{Spackman2023CE1p,
+  author  = {Spackman, Peter R. and Spackman, Mark A. and Gale, Julian D.},
+  title   = {{A transferable quantum mechanical energy model for intermolecular interactions using a single empirical parameter}},
+  journal = {IUCrJ},
+  volume  = {10},
+  number  = {6},
+  pages   = {754--765},
+  year    = {2023},
+  doi     = {10.1107/S2052252523008941}
+}
+```
+
+### CE-B3LYP / CE-HF (legacy CrystalExplorer model)
+
+The original multi-parameter scaled-energy model, still useful for legacy comparisons:
+
+> Mackenzie, C. F., Spackman, P. R., Jayatilaka, D., & Spackman, M. A. (2017). CrystalExplorer model energies and energy frameworks: extension to metal coordination compounds, organic salts, solvates and open-shell systems. *IUCrJ*, **4**(5), 575–587. [doi:10.1107/S205225251700848X](https://doi.org/10.1107/S205225251700848X)
+
+```bibtex
+@article{Mackenzie2017CE,
+  author  = {Mackenzie, Campbell F. and Spackman, Peter R. and Jayatilaka, Dylan and Spackman, Mark A.},
+  title   = {{CrystalExplorer model energies and energy frameworks: extension to metal coordination compounds, organic salts, solvates and open-shell systems}},
+  journal = {IUCrJ},
+  volume  = {4},
+  number  = {5},
+  pages   = {575--587},
+  year    = {2017},
+  doi     = {10.1107/S205225251700848X}
+}
+```
+
+## Elastic Tensors from Pairwise Energies
+
+If you use OCC's elastic-tensor fitting (the Equilibrium Pairwise Model, EPM), please cite:
+
+> Armstrong, B. I., & Spackman, P. R. (2026). Elastic Tensors from Pairwise Energy Frameworks in Molecular Crystals. *Journal of Chemical Theory and Computation*, **22**(8), 4136–4148. [doi:10.1021/acs.jctc.6c00196](https://doi.org/10.1021/acs.jctc.6c00196)
+
+```bibtex
+@article{Armstrong2026Elastic,
+  author  = {Armstrong, Blake I. and Spackman, Peter R.},
+  title   = {{Elastic Tensors from Pairwise Energy Frameworks in Molecular Crystals}},
+  journal = {Journal of Chemical Theory and Computation},
+  volume  = {22},
+  number  = {8},
+  pages   = {4136--4148},
+  year    = {2026},
+  doi     = {10.1021/acs.jctc.6c00196}
+}
+```
+
+For background on what experimental elastic tensors actually measure (and why molecular-crystal elastic tensors are tricky in the first place):
+
+> Spackman, P. R., Grosjean, A., Thomas, S. P., Karothu, D. P., Naumov, P., & Spackman, M. A. (2022). Quantifying Mechanical Properties of Molecular Crystals: A Critical Overview of Experimental Elastic Tensors. *Angewandte Chemie International Edition*, **61**(12), e202110716. [doi:10.1002/anie.202110716](https://doi.org/10.1002/anie.202110716)
+
+```bibtex
+@article{Spackman2022Elastic,
+  author  = {Spackman, Peter R. and Grosjean, Arnaud and Thomas, Sajesh P. and Karothu, Durga Prasad and Naumov, Pan{\v{c}}e and Spackman, Mark A.},
+  title   = {{Quantifying Mechanical Properties of Molecular Crystals: A Critical Overview of Experimental Elastic Tensors}},
+  journal = {Angewandte Chemie International Edition},
+  volume  = {61},
+  number  = {12},
+  pages   = {e202110716},
+  year    = {2022},
+  doi     = {10.1002/anie.202110716}
+}
+```
+
+## Other Methods
+
+If you use functionals, basis sets, or external libraries through OCC (e.g. libxc, libint, libecpint), please cite their original references too. The [OCC README](https://github.com/peterspackman/occ#citation) lists the core dependency citations.

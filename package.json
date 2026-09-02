@@ -5,7 +5,9 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "copy-wasm": "cp node_modules/@peterspackman/occjs/dist/*.wasm node_modules/@peterspackman/occjs/dist/*.data node_modules/@peterspackman/occjs/dist/*.js static/dist/",
-    "prebuild": "bun run copy-wasm",
+    "sync-docs:cpp": "bash scripts/sync-cpp-docs.sh",
+    "sync-docs:python": "bash scripts/sync-python-docs.sh",
+    "prebuild": "bun run copy-wasm && bun run sync-docs:cpp && bun run sync-docs:python",
     "start": "docusaurus start",
     "build": "docusaurus build",
     "swizzle": "docusaurus swizzle",
