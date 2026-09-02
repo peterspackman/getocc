@@ -7,6 +7,7 @@ import { acceptCompletion, autocompletion, completionKeymap } from '@codemirror/
 import { bracketMatching, syntaxHighlighting, HighlightStyle } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import type { CellHandle, Notebook } from '@site/src/lib/notebook/runtime';
+import MolView from '../MolView';
 import styles from './styles.module.css';
 
 // Tokyo Night, matching the Prism theme the rest of the site uses.
@@ -77,6 +78,7 @@ export default function Cell({
   const latest = useRef(source);
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [geometry, setGeometry] = useState<string | null>(null);
   const view = useRef<EditorView | null>(null);
   const advance = useRef(onRunAndAdvance);
   advance.current = onRunAndAdvance;
@@ -87,7 +89,7 @@ export default function Cell({
   // when its own source changes — on ⇧↵ or when focus leaves it.
   useEffect(() => {
     if (!outputHost.current) return undefined;
-    const cell = notebook.cell(outputHost.current, setError);
+    const cell = notebook.cell(outputHost.current, setError, setGeometry);
     handle.current = cell;
     cell.update(source);
     return () => {
@@ -191,6 +193,11 @@ export default function Cell({
       </div>
       {error && <p className={styles.error}>{error}</p>}
       <div className={styles.output} ref={outputHost} />
+      {geometry && (
+        <div className={styles.viewer}>
+          <MolView xyz={geometry} representation="ball+stick" height={260} />
+        </div>
+      )}
     </section>
   );
 }

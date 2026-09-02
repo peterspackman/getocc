@@ -58,10 +58,31 @@ export class Notebook {
   }
 
   /**
-   * Adds a cell. `into` receives the rendered value, `onError` is called with
-   * anything the cell throws so the UI can show it next to the source.
+   * Geometry for a cell whose value is a molecule, so the page can draw it.
+   * Duck-typing isn't enough here — AOBasis also has atoms() and size() — so
+   * this goes by the binding's class name.
    */
-  cell(into: HTMLElement, onError?: (message: string | null) => void): CellHandle {
+  private geometryOf(value: unknown): string | null {
+    if (!value || typeof value !== 'object') return null;
+    if ((value as object).constructor?.name !== 'Molecule') return null;
+    const module = this.scope.Module as { moleculeToXYZ?(molecule: unknown): string } | undefined;
+    try {
+      return module?.moleculeToXYZ?.(value) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Adds a cell. `into` receives the rendered value, `onError` is called with
+   * anything the cell throws, and `onGeometry` with XYZ whenever the cell's
+   * value is a molecule.
+   */
+  cell(
+    into: HTMLElement,
+    onError?: (message: string | null) => void,
+    onGeometry?: (xyz: string | null) => void,
+  ): CellHandle {
     const inspector = new Inspector(into);
     // Tracked so a cell's value can be published into the completion scope.
     let cellName: string | null = null;
@@ -73,10 +94,12 @@ export class Notebook {
       fulfilled: (value: unknown) => {
         if (cellName) this.scope[cellName] = value;
         onError?.(null);
+        onGeometry?.(this.geometryOf(value));
         inspector.fulfilled(value);
       },
       rejected: (error: unknown) => {
         onError?.((error as Error)?.message ?? String(error));
+        onGeometry?.(null);
         inspector.rejected(error);
       },
     };
@@ -101,6 +124,7 @@ export class Notebook {
           clear();
           into.replaceChildren();
           onError?.(null);
+          onGeometry?.(null);
           return;
         }
 
