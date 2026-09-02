@@ -30,12 +30,31 @@ export class Notebook {
 
   private library: Library;
 
+  /**
+   * Live view of what a cell can refer to, for editor completions: the
+   * builtins once their promises settle, plus every named cell's current
+   * value. scopeCompletionSource reads it at completion time, so mutating it
+   * in place is enough.
+   */
+  readonly scope: Record<string, unknown> = {};
+
   constructor(builtins: Record<string, unknown> = {}) {
     this.library = new Library();
     // Builtins are resolved lazily by the runtime, so a promise here (the OCC
     // module, say) just means dependent cells wait for it.
     this.runtime = new Runtime({ ...this.library, ...builtins });
     this.module = this.runtime.module() as ObservableModule;
+
+    Object.assign(this.scope, this.library);
+    for (const [name, value] of Object.entries(builtins)) {
+      Promise.resolve(value)
+        .then((resolved) => {
+          this.scope[name] = resolved;
+        })
+        .catch(() => {
+          // A builtin that fails to load simply isn't offered.
+        });
+    }
   }
 
   /**
@@ -44,12 +63,15 @@ export class Notebook {
    */
   cell(into: HTMLElement, onError?: (message: string | null) => void): CellHandle {
     const inspector = new Inspector(into);
+    // Tracked so a cell's value can be published into the completion scope.
+    let cellName: string | null = null;
     const observer = {
       pending: () => {
         onError?.(null);
         inspector.pending();
       },
       fulfilled: (value: unknown) => {
+        if (cellName) this.scope[cellName] = value;
         onError?.(null);
         inspector.fulfilled(value);
       },
@@ -91,6 +113,8 @@ export class Notebook {
         }
 
         const { name, view, inputs, definition } = compiled;
+        if (cellName && cellName !== name) delete this.scope[cellName];
+        cellName = name;
 
         if (!main) main = this.module.variable(observer);
 

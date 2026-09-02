@@ -103,6 +103,11 @@ function NotebookContent(): React.ReactElement {
           onRemove={() => setCells((current) => current.filter((item) => item.id !== cell.id))}
           autoFocus={focusId === cell.id}
           onRunAndAdvance={() => addCell(cell.id)}
+          onRunAndMoveNext={() => {
+            const at = cells.findIndex((item) => item.id === cell.id);
+            const next = cells[at + 1];
+            if (next) apis.current.get(next.id)?.focus();
+          }}
           registerApi={(api) => {
             if (api) apis.current.set(cell.id, api);
             else apis.current.delete(cell.id);
@@ -113,7 +118,8 @@ function NotebookContent(): React.ReactElement {
       <div className={styles.footer}>
         <CellButton onClick={() => addCell()}>Add a cell</CellButton>
         <span className={styles.hint}>
-          <kbd>↵</kbd> newline · <kbd>⇧↵</kbd> run · <kbd>⌘↵</kbd> run and add a cell. Name a cell{' '}
+          <kbd>↵</kbd> newline · <kbd>⇧↵</kbd> run and go to the next cell · <kbd>⌘↵</kbd> run and
+          add a cell. Name a cell{' '}
           <code>x = …</code> and anything mentioning <code>x</code> re-runs when it changes.
         </span>
       </div>

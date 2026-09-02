@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { javascript } from '@codemirror/lang-javascript';
+import { javascript, localCompletionSource, scopeCompletionSource } from '@codemirror/lang-javascript';
+import { acceptCompletion, autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { bracketMatching, syntaxHighlighting, HighlightStyle } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import type { CellHandle, Notebook } from '@site/src/lib/notebook/runtime';
@@ -54,6 +55,8 @@ interface CellProps {
   onRemove(): void;
   /** Cmd/Ctrl+Enter: run this cell, then open a fresh one below it. */
   onRunAndAdvance(): void;
+  /** Shift+Enter: run this cell, then focus the next one if there is one. */
+  onRunAndMoveNext(): void;
   registerApi(api: CellApi | null): void;
 }
 
@@ -65,6 +68,7 @@ export default function Cell({
   onChange,
   onRemove,
   onRunAndAdvance,
+  onRunAndMoveNext,
   registerApi,
 }: CellProps): React.ReactElement {
   const editorHost = useRef<HTMLDivElement | null>(null);
@@ -76,6 +80,8 @@ export default function Cell({
   const view = useRef<EditorView | null>(null);
   const advance = useRef(onRunAndAdvance);
   advance.current = onRunAndAdvance;
+  const moveNext = useRef(onRunAndMoveNext);
+  moveNext.current = onRunAndMoveNext;
 
   // The runtime re-runs dependents itself, so a cell only needs redefining
   // when its own source changes — on ⇧↵ or when focus leaves it.
@@ -108,14 +114,26 @@ export default function Cell({
           history(),
           bracketMatching(),
           javascript(),
+          // Completions come from the live scope — the resolved OCC module and
+          // every named cell — so `Module.AOBasis.` offers real methods rather
+          // than a hand-maintained list.
+          autocompletion({
+            override: [scopeCompletionSource(notebook.scope), localCompletionSource],
+            icons: false,
+          }),
           syntaxHighlighting(highlight),
           theme,
           keymap.of([
+            // Tab accepts a completion when the popup is open, and indents
+            // otherwise, so it has to come before indentWithTab.
+            { key: 'Tab', run: acceptCompletion },
+            ...completionKeymap,
             {
               // Enter is a newline; running and adding a cell are separate.
               key: 'Shift-Enter',
               run: () => {
                 commit();
+                moveNext.current();
                 return true;
               },
             },
