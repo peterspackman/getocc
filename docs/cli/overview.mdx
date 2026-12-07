@@ -1,0 +1,65 @@
+---
+sidebar_label: Overview
+sidebar_position: 1
+---
+
+import GlobalHelp from './_help/occ.md';
+
+# The `occ` command line
+
+Everything goes through one binary: `occ <subcommand> [options]`. Run `occ <subcommand> --help`
+to see the full option list for any of them.
+
+## Molecules
+
+| Command | What it does |
+|---|---|
+| `scf` | HF, DFT and post-HF (MP2, CCSD(T)) on a molecule, plus geometry optimisation, transition states, NEB, frequencies, implicit solvent. Writes a wavefunction. |
+| `tb` | GFN2-xTB tight binding. Single points on molecules or periodic crystals (with a lattice energy for the latter). Molecules also get open-shell, solvent, optimisation and frequencies. |
+| `dma` | Distributed multipoles from a wavefunction, along with partial charges (Mulliken, Löwdin, CHELPG, Hirshfeld, EEQ, xTB) and Mayer bond orders. Also available as `occ population`. |
+| `cube` | Evaluates properties (density, ESP, orbitals, …) on a grid or a list of points. Writes cube files. |
+| `isosurface` | Builds surface meshes (Hirshfeld, promolecule, density, ESP, orbitals, crystal voids), with properties like d<sub>norm</sub> and shape index mapped onto them. Writes PLY files. |
+| `cosmo-rs` | Solvation free energy of a solute in a solvent with openCOSMO-RS. |
+| `view` | Draws a molecule or crystal right in the terminal. |
+
+## Crystals
+
+| Command | What it does |
+|---|---|
+| `elat` | Lattice energy, summed from pairwise CE model energies (or GFN2-xTB) until it converges. |
+| `dimers` | Finds the unique dimers in a crystal out to some radius. |
+| `pair` | Interaction energy of a single pair of molecules, built from two monomer wavefunctions. |
+| `cg` | Crystal growth: solvated interaction energies, surface energies and the predicted morphology (Wulff shape). |
+| `surface_cuts` | Lists the possible surface cuts (hkl and offset) of a crystal. |
+| `embed` | Self-consistent SCF for each unique molecule while it sits in the point-charge field of the rest of the crystal. |
+| `ropt` | Rigid-molecule crystal structure optimisation (multipoles plus Buckingham), with an optional cell relaxation and elastic tensor. |
+| `elastic_fit` | Fits an elastic tensor to the pair energies from `elat`. |
+| `elastic` | Analyses an elastic tensor: directional moduli, meshes, and the response of crystal faces. |
+| `compack` | Checks whether two crystal structures pack the same way (packing similarity, as in Mercury). |
+| `describe` | Structure descriptors: RINSE hashes for crystals, Steinhardt parameters. |
+
+## Scripting
+
+| Command | What it does |
+|---|---|
+| `lua` | Runs a Lua script with the `occ` module already loaded. With no script it reads from stdin. |
+
+## Global options
+
+These work before or after the subcommand (except for `view`):
+
+```bash
+occ scf water.xyz b3lyp def2-svp --threads=8
+```
+
+- `--threads=N`: defaults to 1, so set it. Use the `=`: `--threads 8` is an error.
+- `--verbosity=N`: ranges from 0 (silent) to 4 (debug). Same `=` rule.
+- `--config file.toml`: reads options from a TOML or ini file instead of the command line.
+- `--bond-tolerance`, `--no-bonds Ca,Na`: control how occ decides what's bonded, and so what counts as a molecule. `--no-bonds` matters for ionic crystals, e.g. calcite, where otherwise Ca would be bonded into the carbonate.
+
+<details>
+<summary>Full <code>occ --help</code></summary>
+
+<GlobalHelp />
+
+</details>

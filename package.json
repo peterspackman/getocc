@@ -8,6 +8,7 @@
     "sync-shell-tools": "bash scripts/sync-shell-tools.sh",
     "sync-docs:cpp": "bash scripts/sync-cpp-docs.sh",
     "sync-docs:python": "bash scripts/sync-python-docs.sh",
+    "gen:cli-help": "bash scripts/gen-cli-help.sh",
     "prebuild": "bun run copy-wasm && bun run sync-shell-tools && bun run sync-docs:cpp && bun run sync-docs:python",
     "start": "docusaurus start",
     "build": "docusaurus build",

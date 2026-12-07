@@ -3,10 +3,23 @@ import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
 const sidebars: SidebarsConfig = {
   tutorialSidebar: [
     'intro',
-    'basic-scf-calculations',
-    'wavefunction-analysis',
-    'crystal-lattice-energies',
-    'crystal-growth-morphology',
+    {
+      type: 'category',
+      label: 'Tutorials',
+      collapsed: false,
+      items: [
+        'basic-scf-calculations',
+        'wavefunction-analysis',
+        'crystal-lattice-energies',
+        'crystal-growth-morphology',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Command line',
+      collapsed: false,
+      items: ['cli/overview'],
+    },
     'references',
   ],
 };
