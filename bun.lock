@@ -23,7 +23,7 @@
         "@observablehq/plot": "^0.6.17",
         "@observablehq/runtime": "^6.0.0",
         "@observablehq/stdlib": "^5.8.8",
-        "@peterspackman/occjs": "^0.9.3",
+        "@peterspackman/occjs": "^0.10.0",
         "@react-three/drei": "^10.7.8",
         "@react-three/fiber": "^9.7.0",
         "@xterm/addon-fit": "^0.10.0",
@@ -611,7 +611,7 @@
 
     "@peculiar/x509": ["@peculiar/x509@1.14.3", "", { "dependencies": { "@peculiar/asn1-cms": "^2.6.0", "@peculiar/asn1-csr": "^2.6.0", "@peculiar/asn1-ecc": "^2.6.0", "@peculiar/asn1-pkcs9": "^2.6.0", "@peculiar/asn1-rsa": "^2.6.0", "@peculiar/asn1-schema": "^2.6.0", "@peculiar/asn1-x509": "^2.6.0", "pvtsutils": "^1.3.6", "reflect-metadata": "^0.2.2", "tslib": "^2.8.1", "tsyringe": "^4.10.0" } }, "sha512-C2Xj8FZ0uHWeCXXqX5B4/gVFQmtSkiuOolzAgutjTfseNOHT3pUjljDZsTSxXFGgio54bCzVFqmEOUrIVk8RDA=="],
 
-    "@peterspackman/occjs": ["@peterspackman/occjs@0.9.3", "", { "bin": { "occ": "dist/occ-cli.mjs" } }, "sha512-XDe+P9/2olQs77xWuoj0EYqduHsDdj9nVqxhGNVyNXjHcpSQNen8p9d2Vn25Di55w9LCRB+VjhwQixDx+gDzhw=="],
+    "@peterspackman/occjs": ["@peterspackman/occjs@0.10.0", "", { "bin": { "occ": "dist/occ-cli.mjs" } }, "sha512-7pbZYYkp6IJruCjksDhPC7z2iwFpb2I2v7JI9eTWSuBbndsaZWKx568eMd1hI1tmfznzUwTi/pcDmgPoo72cyA=="],
 
     "@pnpm/config.env-replace": ["@pnpm/config.env-replace@1.1.0", "", {}, "sha512-htyl8TWnKL7K/ESFa1oW2UB5lVDxuF5DpM7tBi6Hu2LNL3mWkIzNLG6N4zoCUP1lCKNxWy/3iu8mS8MvToGd6w=="],
 
