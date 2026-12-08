@@ -53,7 +53,7 @@ const KINDS = new Set<CompoundKind>(['class', 'struct', 'union', 'namespace']);
 const HIDDEN_SEGMENT = /^(detail|details|impl|internal|anonymous_namespace\{.*\}|@\d+)$/;
 
 function isHidden(name: string): boolean {
-  return name.startsWith('std::') || name.split('::').some((s) => HIDDEN_SEGMENT.test(s));
+  return !/^occ(::|$)/.test(name) || name.split('::').some((s) => HIDDEN_SEGMENT.test(s));
 }
 
 /** "occ::qm::Wavefunction" -> "occ/qm/Wavefunction"; template arguments become readable. */

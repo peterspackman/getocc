@@ -16,6 +16,10 @@ describe('compounds', () => {
     ]);
   });
 
+  test('only the occ namespace is documented', () => {
+    expect(model.compounds['Eigen']).toBeUndefined();
+  });
+
   test('detail namespaces are dropped', () => {
     expect(model.compounds['occ/core/detail']).toBeUndefined();
     expect(model.compounds['occ/core'].children).not.toContain('occ/core/detail');
