@@ -5,11 +5,105 @@
   background: var(--occ-mono-bg);
 }
 
-.terminal {
+.main {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  height: 100%;
-  padding: 0.75rem 0 0.75rem 0.75rem;
+  min-height: 0;
+}
+
+.terminal {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.75rem 0 0.25rem 0.75rem;
   overflow: hidden;
+}
+
+/* Status line under the terminal: what's running, and on touch screens the
+   keys a phone keyboard lacks. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  color: var(--occ-muted);
+  font-size: 0.75rem;
+}
+
+.status {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.command {
+  overflow: hidden;
+  color: var(--occ-ink);
+  font-family: var(--ifm-font-family-monospace);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.elapsed {
+  flex-shrink: 0;
+  font-family: var(--ifm-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulse {
+  flex-shrink: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--occ-accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.keys {
+  display: none;
+  gap: 0.25rem;
+  overflow-x: auto;
+}
+
+.key,
+.stop,
+.upload {
+  flex-shrink: 0;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--occ-line);
+  border-radius: 4px;
+  background: var(--ifm-background-color);
+  color: var(--occ-ink);
+  font: 500 0.75rem/1.4 var(--ifm-font-family-monospace);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.key:hover,
+.upload:hover {
+  border-color: var(--occ-accent);
+}
+
+.stop {
+  border-color: var(--occ-red);
+  color: var(--occ-red);
+}
+
+.upload {
+  margin-left: auto;
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 /* The one rule in here: the sidebar's own edge. Everything inside is separated
@@ -138,6 +232,26 @@
   .chevron {
     transition: none;
   }
+
+  .pulse {
+    animation: none;
+  }
+}
+
+/* Touch screens and phones: show the extra keys instead of the keyboard hints. */
+@media (pointer: coarse), (max-width: 768px) {
+  .keys {
+    display: flex;
+  }
+
+  .status:not(:has(.pulse)) {
+    display: none;
+  }
+
+  .key,
+  .stop {
+    padding: 0.35rem 0.6rem;
+  }
 }
 
 @media (max-width: 768px) {
@@ -146,8 +260,10 @@
     grid-template-rows: minmax(0, 1fr) auto;
   }
 
+  /* vh, not %: a percentage is unresolved while the grid sizes its auto
+     row, so the row would grow to the whole file list. */
   .sidebar {
-    max-height: 40%;
+    max-height: 30vh;
     border-left: 0;
     border-top: 1px solid var(--occ-line);
   }

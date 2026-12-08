@@ -12,8 +12,19 @@ function emptyDir(): DirNode {
   return { dirs: new Map(), files: [] };
 }
 
-function buildTree(paths: string[]): DirNode {
+function buildTree(paths: string[], dirs: string[]): DirNode {
   const root = emptyDir();
+  for (const dir of dirs) {
+    let node = root;
+    for (const part of dir.split('/').filter(Boolean)) {
+      let next = node.dirs.get(part);
+      if (!next) {
+        next = emptyDir();
+        node.dirs.set(part, next);
+      }
+      node = next;
+    }
+  }
   for (const path of paths) {
     const parts = path.split('/').filter(Boolean);
     const name = parts.pop();
@@ -121,9 +132,9 @@ function Branch({
   );
 }
 
-export default function FileTree({ paths }: { paths: string[] }): React.ReactElement {
+export default function FileTree({ paths, dirs = [] }: { paths: string[]; dirs?: string[] }): React.ReactElement {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const tree = useMemo(() => buildTree(paths), [paths]);
+  const tree = useMemo(() => buildTree(paths, dirs), [paths, dirs]);
 
   const toggle = (path: string) =>
     setCollapsed((previous) => {
@@ -132,7 +143,7 @@ export default function FileTree({ paths }: { paths: string[] }): React.ReactEle
       return next;
     });
 
-  if (paths.length === 0) {
+  if (paths.length === 0 && dirs.length === 0) {
     return <p className={styles.empty}>No files yet.</p>;
   }
 
