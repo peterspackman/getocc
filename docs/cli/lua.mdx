@@ -1,0 +1,131 @@
+---
+sidebar_label: lua
+sidebar_position: 13
+---
+
+import LuaHelp from './_help/lua.md';
+
+# `occ lua`
+
+When one subcommand isn't enough, script occ. `occ lua` runs Lua 5.4 with the whole `occ`
+module loaded: molecules, basis sets, SCF, xTB, crystals, surfaces, packing comparison.
+Nothing to install; it's in the `occ` binary.
+
+```bash
+occ lua script.lua water.xyz methane.xyz   # extra arguments land in `arg`
+occ lua < script.lua                       # no script: read it from stdin
+occ lua -e 'n = 3' script.lua              # run a statement first (repeatable)
+```
+
+The browser build doesn't include `lua`, so there are no live blocks on this page.
+
+:::tip
+occ prints its banner and a log header before your script's output. Add `--verbosity=0`
+and you get only what the script prints.
+:::
+
+## A loop over molecules
+
+B3LYP energies and Mulliken charges for every xyz file on the command line:
+
+```lua title="energies.lua"
+occ.set_num_threads(2)
+
+for _, path in ipairs(arg) do
+  local mol = occ.load_molecule(path)
+  local basis = occ.AOBasis.load(mol:atoms(), "def2-svp")
+  local scf = occ.DFT("b3lyp", basis):scf()
+  local energy = scf:run()
+  local wfn = scf:wavefunction()
+
+  io.write(string.format("%-12s %.6f Eh  charges", path, energy))
+  for _, q in ipairs(wfn.mulliken_charges) do
+    io.write(string.format(" %+.3f", q))
+  end
+  io.write("\n")
+end
+```
+
+```text
+$ occ lua energies.lua water.xyz methane.xyz --verbosity=0
+water.xyz    -76.359834 Eh  charges -0.297 +0.149 +0.149
+methane.xyz  -40.488602 Eh  charges -0.109 +0.027 +0.027 +0.027 +0.027
+```
+
+`occ.HartreeFock(basis)` works the same way as `occ.DFT`. For xTB, it's
+`occ.XtbCalculator(mol):single_point()`.
+
+## Comparing packings
+
+The [`compack`](./compack) comparison, from a script:
+
+```lua title="packing.lua"
+local opts = occ.PackingSimilarityOptions()
+opts.method = "compack"
+local ref = occ.crystal_from_cif_file(arg[1])
+opts.allow_inversion = occ.has_improper_symmetry(ref)
+
+for i = 2, #arg do
+  local r = occ.compare_packing(ref, occ.crystal_from_cif_file(arg[i]), opts)
+  print(string.format("%-24s %2d/%d  rmsd %.3f  %s", arg[i],
+    r.n_matched, r.n_neighbours, r.rmsd, r.same_packing and "same" or ""))
+end
+```
+
+```text
+$ occ lua packing.lua acetic-a.cif acetic-b.cif acetic-carboxyl-a.cif acetic-edge-a.cif --verbosity=0
+acetic-b.cif             15/15  rmsd 0.129  same
+acetic-carboxyl-a.cif     5/15  rmsd 0.932
+acetic-edge-a.cif         3/15  rmsd 1.861
+```
+
+Set the method: `PackingSimilarityOptions()` defaults to `rigid`, not `compack` as the
+command line does. And `crystal_from_cif_file` reads only the first data block, so give
+each structure its own file.
+
+## Finding your way around
+
+`help(x)` lists the properties and methods of anything:
+
+```text
+$ occ lua -e 'help(occ.load_molecule("water.xyz"))' --verbosity=0 < /dev/null
+<Molecule H2O @[0.00000, 0.00000, 0.05253]>
+type      : Molecule
+properties: (22)
+  .asymmetric_molecule_idx
+  .asymmetric_unit_idx
+  .atomic_masses
+  ...
+methods   : (22)
+  :add_bond
+  :atoms
+  :bonds
+  ...
+```
+
+Run `occ lua` with no script in a terminal and you get a REPL, where a bare expression
+prints its value.
+
+The names follow the Python bindings (`occpy`):
+
+- `.` for properties, `:` for methods: `mol.positions`, `mol:atoms()`, `wfn.mulliken_charges`.
+- Python's static constructors are free functions: `Wavefunction.from_fchk(path)` is
+  `occ.Wavefunction_from_fchk(path)`.
+- Matrices are Eigen matrices, shared with C++ rather than copied, indexed from 1:
+  `mol.positions[1][j]` is x of atom j (3 × N, in Å). `:rows()`, `:cols()`, `pp(m)` to
+  print, `m:to_table()` for a plain Lua table.
+- Only `occ.opt` (optimisers) is a submodule; everything else is flat in `occ`.
+
+The occ repository has [about twenty examples](https://github.com/peterspackman/occ/tree/main/examples/lua),
+each paired with a Python version doing the same calculation: SCF, density fitting,
+geometry optimisation, transition states, NEB, cube files, isosurfaces, crystal growth,
+COSMO-RS, elastic constants.
+
+## All options
+
+<details>
+<summary><code>occ lua --help</code></summary>
+
+<LuaHelp />
+
+</details>
