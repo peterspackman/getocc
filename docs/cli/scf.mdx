@@ -4,14 +4,9 @@ sidebar_position: 2
 ---
 
 import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water } from './_inputs';
 import ScfHelp from './_help/scf.md';
 import ScfExpertHelp from './_help/scf-expert.md';
-
-export const water = `3
-water
-O   -0.7021961  -0.0560603   0.0099423
-H   -1.0221932   0.8467758  -0.0114887
-H    0.2575211   0.0421215   0.0052190`;
 
 # `occ scf`
 
@@ -145,7 +140,7 @@ With a solvent the stem becomes `water.solvated`.
 The log ends with the energy broken into its components (nuclear repulsion, kinetic, 1e, 2e,
 XC), then the dipole through hexadecapole moments and Mulliken charges. Add `--chelpg out.txt`
 for CHELPG charges. For other charge schemes and bond orders, run
-[`occ dma`](./overview) on the wavefunction.
+[`occ dma`](./dma) on the wavefunction.
 
 ## Drivers: optimise, TS, NEB, gradient
 
