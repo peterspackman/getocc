@@ -272,13 +272,24 @@ is anisotropic. `PART n occ` sets the occupancy of the atoms that follow, but bo
 (see disorder above). An `.res` and `.cif` of the same structure give the same RINSE hash once
 the ADPs are taken out of the picture:
 
-<InteractiveCommand
-  id="formats-shelx"
-  command="occ describe urea.cif urea.res --descriptor rinse --fixed-uiso 0.02"
-  inputFiles={{ 'urea.cif': urea, 'urea.res': ureaRes }}
-/>
+```bash
+occ describe urea.cif urea.res --descriptor rinse --fixed-uiso 0.02
+```
 
-Without `--fixed-uiso` the hashes differ, because the `.res` has U values and the CIF has none.
+<details>
+<summary><code>urea.res</code></summary>
+
+<pre>{ureaRes}</pre>
+
+</details>
+
+Both come out as `fasuj`. Without `--fixed-uiso` the hashes differ, because the `.res` has U values
+and the CIF has none.
+
+:::note[Not in the browser]
+The browser build of 0.10.0 can't read SHELX files: it aborts with `stod: no conversion` on the
+`SFAC` line. Use the native binary.
+:::
 
 ## Wavefunctions
 
@@ -411,4 +422,5 @@ sto-3g` runs STO-3G. The ini form is the same without the quotes (`basis = 3-21g
 - `.gjf`/`.json` settings silently override the command line (see above). Not a bug, but it
   catches people.
 - `occ tb`, `occ elat`, `occ dimers` and `occ ropt` don't take SHELX files; convert to CIF.
+- The browser (WASM) build can't read SHELX files at all (`stod: no conversion`).
 - Partial occupancies are used as full atoms, with no warning.
