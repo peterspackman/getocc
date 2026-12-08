@@ -1,0 +1,124 @@
+---
+sidebar_label: describe
+sidebar_position: 12
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water, aceticLandscape } from './_inputs';
+import DescribeHelp from './_help/describe.md';
+
+# `occ describe`
+
+Fingerprints for structures. A crystal gets its RINSE descriptor, built from its
+structure factors: a rotation-invariant power spectrum over 16 reciprocal-space shells
+and 8 angular levels, plus a short hash. A molecule gets averaged
+Steinhardt bond-order parameters. Use them to find duplicates in a crystal structure
+prediction landscape, or to cluster structures, without comparing every pair in full.
+
+```bash
+occ describe <structures...> [--json out.json] [options]
+```
+
+Every data block of a CIF is a structure of its own; `.res`/`.ins` and `.xyz` files work
+too.
+
+<InteractiveCommand
+  id="desc-rinse"
+  command="occ describe landscape.cif --json rinse.json"
+  inputFiles={{ 'landscape.cif': aceticLandscape }}
+  expectedOutputs={['rinse.json']}
+/>
+
+```text
+acetic-a  galok
+acetic-b  diloh
+acetic-carboxyl-a  fafaj
+acetic-carboxyl-b  gihak
+acetic-edge-a  fatoz
+acetic-edge-b  bajul
+```
+
+These are the six acetic acid structures from [`compack`](./compack). `acetic-a` and
+`acetic-b` are the same packing, yet their hashes differ. That's expected: the hash is a
+coarse bucket, and two structures near a bucket's edge can land either side of it. The
+distance between descriptors is what tells you they're the same:
+
+| | a | b | carboxyl-a | carboxyl-b | edge-a | edge-b |
+|---|---|---|---|---|---|---|
+| **acetic-a** | 0 | **0.21** | 0.48 | 0.50 | 0.49 | 0.50 |
+
+So: use hashes to group and look up, and rank by distance on the values.
+
+## RINSE
+
+occ reproduces [rinse-descriptor](https://github.com/DuMOCC-Group/rinse-descriptor) 3.2.0:
+the same descriptors, the same hashes. Run on one structure without `--json`, it prints
+the whole power spectrum, by radial order n (rows) and angular level l = 4, 6, … 18
+(columns).
+
+| Option | |
+|---|---|
+| `--hash-words 2` | a longer hash. Each five-letter word carries 16 bits; more words make finer buckets |
+| `--fixed-uiso 0.01` | give every atom this isotropic U (Å²) instead of its ADPs. Use it to compare structures with and without ADPs, such as predicted against experimental |
+| `--json`, `--jsonl` | write one record per structure, as one JSON document or as JSON Lines streamed as it goes |
+
+A SHELX atom without an occupancy is fully occupied, and one without a displacement
+parameter has U = 0, as do CIF atoms without ADPs. rinse-descriptor itself fills in
+U = 0.1 Å² and an occupancy of 0.5 instead, so the two differ for such files.
+`--fixed-uiso` sidesteps the question.
+
+### The JSON
+
+```json
+{
+  "descriptor": "rinse",
+  "rinse_version": "3.2.0",
+  "params": { "n_max": 16, "l": [4, 6, 8, 10, 12, 14, 16, 18], "normalisation": "l2", "hash_words": 1, ... },
+  "shape": [16, 8],
+  "layout": "row-major [radial][angular]",
+  "records": [
+    { "file": "landscape.cif", "block": "acetic-a", "index": 0,
+      "values": [0.0077, 0.0303, ...], "hash": "galok", "error": null },
+    ...
+  ]
+}
+```
+
+- `values` holds `shape[0] × shape[1]` numbers: `values[n * 8 + j]` is radial order n at
+  angular level `l[j]`.
+- `block` is the CIF data block, or the file name for `.res`/`.ins`. `index` is its
+  position in the file, from 0, since block names can repeat.
+- A structure that can't be described (a data block with no cell, say) is still a record,
+  with an `error` instead of `values` and `hash`, so records line up with the input. The
+  command only fails if nothing at all could be described.
+
+`--jsonl` writes the same: a header line (everything but `records`), then one record per
+line.
+
+**Distance.** The values are scaled to unit length, so Euclidean distance between them
+moves with cosine distance (d² = 2 − 2 cos θ). Plain Euclidean distance is what
+`rinse --compare` uses too.
+
+**Hash.** Bit k is the sign of the descriptor's projection onto principal component k of
+a fixed PCA model, sixteen bits to a word, leading components first. Structures sharing a
+one-word hash sit in the same orthant of the top sixteen components.
+
+## Steinhardt parameters
+
+For a molecule, `describe` gives Steinhardt Q<sub>l</sub> and W<sub>l</sub> for
+l = 0 to 6: computed for each atom from its neighbours within 6 Å, then averaged.
+
+<InteractiveCommand
+  id="desc-steinhardt"
+  command="occ describe water.xyz"
+  inputFiles={{ 'water.xyz': water }}
+/>
+
+## All options
+
+<details>
+<summary><code>occ describe --help</code></summary>
+
+<DescribeHelp />
+
+</details>

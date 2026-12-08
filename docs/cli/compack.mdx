@@ -1,0 +1,131 @@
+---
+sidebar_label: compack
+sidebar_position: 11
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { aceticLandscape } from './_inputs';
+import CompackHelp from './_help/compack.md';
+
+# `occ compack`
+
+Do two crystal structures of the same compound pack the same way? `compack` builds a
+cluster of molecules around one molecule in each, overlays the clusters, and counts how
+many molecules match. It's the method of [Chisholm & Motherwell (2005)](https://doi.org/10.1107/S0021889804027074),
+the one behind Mercury's packing similarity.
+
+```bash
+occ compack <reference> [others...] [options]
+```
+
+Every data block of a CIF is a structure of its own, and SHELX `.res`/`.ins` files work
+too. The first structure is the reference; every other one is compared with it.
+
+Here are six predicted acetic acid structures in one CIF:
+
+<InteractiveCommand
+  id="cp-ref"
+  command="occ compack landscape.cif"
+  inputFiles={{ 'landscape.cif': aceticLandscape }}
+/>
+
+```text
+packing similarity (compack, 15 neighbours), reference landscape:acetic-a
+  landscape:acetic-b                       15/15  rmsd  0.1291  inverted  same packing
+  landscape:acetic-carboxyl-a               5/15  rmsd  0.9318  inverted
+  landscape:acetic-carboxyl-b               2/15  rmsd  1.0345
+  landscape:acetic-edge-a                   3/15  rmsd  1.8606
+  landscape:acetic-edge-b                   3/15  rmsd  1.2411  inverted
+```
+
+- `15/15`: all 15 neighbours matched. That, and only that, is "same packing" (unless you
+  also set `--max-rmsd`).
+- `rmsd`: over the atoms of every matched molecule, in Å.
+- `inverted`: the best overlay went through an inversion.
+
+`acetic-a` and `acetic-b` are the same structure in different cells: c is 13.69 Å in one
+and 10.79 Å in the other.
+
+## Every pair
+
+<InteractiveCommand
+  id="cp-matrix"
+  command="occ compack landscape.cif --matrix"
+/>
+
+```text
+n matched out of 15:
+  15  15   5   2   3   3   landscape:acetic-a
+  15  15   5   2   3   3   landscape:acetic-b
+   5   5  15   3   2   3   landscape:acetic-carboxyl-a
+   2   2   3  15   3   3   landscape:acetic-carboxyl-b
+   3   3   2   3  15  13   landscape:acetic-edge-a
+   3   3   3   3  13  15   landscape:acetic-edge-b
+15 pairs compared, 1 the same packing: 5 distinct packings among 6 structures:
+  landscape:acetic-a, landscape:acetic-b
+```
+
+The two `edge` structures share 13 of 15 neighbours: close, but not the same packing.
+
+Each structure is prepared once, and that's most of the work; comparisons after that are
+cheap. All 411,778 pairs of a 908-structure landscape take about 9 s on 11 threads.
+
+## Methods
+
+| `--method` | A neighbour matches when… |
+|---|---|
+| `compack` (default) | its distances to every molecule already matched agree with the other structure's, to within `--distance-tolerance` (relative, default 0.2 as in Mercury; the paper used 0.15). Molecules are matched atom by atom through their bond graphs, so symmetry-equivalent atoms are handled properly |
+| `rigid` | after the cluster overlay, its RMSD is within `--tolerance` (Å, default 1), treating every molecule as a copy of one rigid body. Fast; best for rigid molecules |
+| `overlay` | as `rigid`, but each pair of molecules gets its own atom correspondence, so flexible molecules are fine |
+
+They mostly agree on what's the same packing. They count partial matches differently:
+
+<InteractiveCommand
+  id="cp-rigid"
+  command="occ compack landscape.cif --method rigid"
+/>
+
+`rigid` also calls `acetic-b` the same packing (15/15), but finds only 1 or 2 matches in
+the others, where `compack` finds 2 to 5.
+
+## Options worth knowing
+
+| Option | Default | |
+|---|---|---|
+| `-n` | 15 | neighbours in the cluster, as in COMPACK and Mercury |
+| `--inversion` | `auto` | allow overlays through an inversion. `auto` allows them when either crystal has an improper operation (inversion, mirror, glide), since then the mirror image of each environment is in that crystal too. `on` treats enantiomorphic packings as the same |
+| `--max-rmsd` | 0 (off) | also require the full-cluster RMSD to be under this (Å) |
+| `--all-atoms` | off | include hydrogens. By default only heavy atoms, unless that leaves a molecule's orientation undetermined |
+| `--json` | | one record per comparison: `a`, `b`, `n_matched`, `n_neighbours`, `rmsd`, `inverted`, `same_packing` |
+| `--view` | | step through the overlays in the terminal viewer (not in the browser) |
+
+In `--view`, the central molecule is blue, matched ones green, matched but more than 1 Å
+off amber, unmatched red, and the other structure grey.
+
+## From scripts
+
+The same comparison is in the Python, JS and [Lua](./lua) bindings. Prepare each
+structure once if you're comparing more than a couple:
+
+```python
+from occpy import Crystal, PackingComparer, PackingMethod, PackingSimilarityOptions
+
+crystals = [Crystal.from_cif_file(f) for f in files]
+opts = PackingSimilarityOptions()
+opts.method = PackingMethod.Compack
+comparer = PackingComparer(crystals[0], opts)
+prepared = [comparer.prepare(c) for c in crystals]
+r = comparer.compare(prepared[0], prepared[1])
+print(r.n_matched, r.rmsd, r.same_packing)
+```
+
+`compare_packing(a, b, opts)` does a one-off comparison.
+
+## All options
+
+<details>
+<summary><code>occ compack --help</code></summary>
+
+<CompackHelp />
+
+</details>
