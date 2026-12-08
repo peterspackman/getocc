@@ -1,0 +1,164 @@
+---
+sidebar_label: cg
+sidebar_position: 7
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { urea } from './_inputs';
+import CgHelp from './_help/cg.md';
+
+# `occ cg`
+
+Crystal growth from a CIF. It works out how strongly each pair of molecules sticks together *in
+solvent*, then uses that to estimate solubility, surface energies and the crystal's shape. The
+[crystal growth tutorial](../crystal-growth-morphology.mdx) walks through the ideas; this page is
+the reference.
+
+```bash
+occ cg <crystal.cif> -s <solvent> [options]
+```
+
+<InteractiveCommand
+  id="cg-urea"
+  command="occ cg urea.cif -s water --surface-d-min 3 --morphology"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['urea_water.ply', 'urea_vacuum.ply', 'urea_water_cg_results.json']}
+/>
+
+This takes about 30 s in the browser (about 4 s natively on 8 threads).
+
+## What it does
+
+1. Computes a wavefunction for each unique molecule, plus its solvation surface.
+2. Sums pair energies out to `-r` (30 Å) to converge the lattice energy, just like
+   [`occ elat`](./elat).
+3. Splits each molecule's solvation surface among its neighbours: each surface patch goes to
+   the neighbour with the nearest atom. Pair A–B then gets the solvation it loses when the two
+   molecules touch.
+4. Gives each nearest-neighbour contact (closest atoms within `-c`, 3.8 Å) a solvated interaction
+   energy:
+
+   E<sub>int</sub> = E<sub>S</sub> − E<sub>crys</sub> − E<sub>nn</sub>
+
+   - E<sub>crys</sub> is the gas-phase pair energy.
+   - E<sub>S</sub> is the solvation lost (A's side plus B's side).
+   - E<sub>nn</sub> is the energy of pairs beyond `-c`, folded onto the nearest contacts that
+     point the same way.
+5. Prints the free energies of sublimation and solution, and a solubility.
+6. Optionally: surface energies, Wulff shapes and the energetics of finite crystals.
+
+The contact table in the log is the core result:
+
+```text
+nn  id    Rn    Rc Label                         E_crys   ES_AB   ES_BA     E_S    E_nn   E_int
+ |   0  1.91  4.72 1A<=>1A(y-1,-x,-z+1)          -37.55   -2.77   -9.61  -12.39    0.22   24.95
+ |   1  2.09  4.69 1A<=>1A(x,y,z-1)              -46.57  -13.20  -26.51  -39.71    0.40    6.46
+ |   2  2.44  4.47 1A<=>1A(y-1,-x,-z)             -5.19   -1.99   -0.71   -2.70   -0.48    2.97
+ |   3  3.65  7.89 1A<=>1A(x-1,y-1,z)              4.36    0.00    0.00    0.00   -0.67   -3.69
+```
+
+Positive E<sub>int</sub> means the contact still holds in solution. Contact 0 keeps 25 of its 38
+kJ/mol. Contact 1 is the strongest in the gas phase (−46.6), but it loses most of that to the
+solvent.
+
+Then the summary (kJ/mol, 298 K):
+
+```text
+lattice energy (crystal)              -128.400
+solvation free energy (molecule)       -61.965
+dG solution                             -2.716
+log S                                    0.476
+```
+
+## Models
+
+`-m` sets the pair energies (the default is `ce-b3lyp`):
+
+| `-m` | Pair energies | Solvation |
+|---|---|---|
+| `ce-b3lyp`, `ce-hf`, ... | CE model energies, as in `elat` | `--solvation-model` |
+| `gfn2` (or `--xtb`) | GFN2-xTB | SMD-xTB, or `none` |
+| `williams`, `w99`, `fit`, `dma` | DMA multipoles plus exp-6 | its own electrostatic-only model (`--solvation-model` is ignored) |
+
+`--solvation-model` chooses how E<sub>S</sub> is computed:
+
+- `smd` (default): SMD at the same level as the monomers.
+- `cosmo-rs`: openCOSMO-RS. It's the only one that takes mixtures (`-s water:0.5,ethanol:0.5`).
+  It needs solvent segment files, which aren't shipped; make them with
+  `occ cosmo-rs water.xyz --write-segments water.json`.
+- `none`: no solvation, so E<sub>int</sub> is just the gas-phase pair energy.
+
+Solvents for SMD are the usual 179: `occ cg urea.cif --list-available-solvents` lists them.
+(It wants a CIF argument even just for listing.)
+
+## Surfaces and shape
+
+```bash
+occ cg urea.cif -s water --surface-d-min 3                 # faces with d ≥ 3 Å
+occ cg urea.cif -s water --surface-d-min 3 --morphology    # + finite-crystal energetics
+```
+
+For each face (hkl), occ tries every cut through the molecule centres. The energy of the
+contacts broken by a cut, divided by twice its area, is a candidate surface energy. The lowest
+positive candidate wins. You get two sets:
+
+- **solvated**, from E<sub>int</sub>. These give the `urea_water.ply`/`.gmf` shape.
+- **vacuum**, from the gas-phase pair energies. These give `urea_vacuum.ply`/`.gmf`.
+
+```text
+       solvated   vacuum   (J/m²)
+(0 0 1)   0.066    0.306
+(1 1 0)   0.109    0.176
+(1 0 0)   0.154    0.250
+```
+
+Water flips which faces are cheapest, which is why the solvated and vacuum shapes differ.
+
+`--surface-d-min D` keeps every face with interplanar spacing ≥ D Å. The older
+`--surface-energies N` (the first N faces) still works but is deprecated.
+
+`--morphology` goes a step further. It builds finite crystals of the Wulff shape (sizes set by
+`--morphology-sizes 500,1000`; those are targets, not exact counts) and splits their excess
+energy into surface, edge and corner terms. This uses the solvated surface energies, and it all
+goes into the JSON, not the log. `--morphology-shape habits.txt` swaps in your own shapes
+(lines of `h k l distance`; a `shape <name>` line starts a new one).
+
+## Output
+
+| File | What |
+|---|---|
+| `urea_water_cg_results.json` | everything: per-contact energies by component, totals, surface cuts, morphology |
+| `urea_cg.txt`, `urea_water_net.txt` | CrystalGrower structure and net files (net energies in **kcal/mol**) |
+| `urea_water.ply`, `urea_vacuum.ply` | Wulff shapes (with surfaces) |
+| `urea_water.gmf`, `urea_vacuum.gmf` | the same, as GDIS morphology files |
+| `urea_kmcpp.json` | with `--write-kmcpp`: input for kinetic Monte Carlo |
+
+Monomer wavefunctions, surfaces and pair energies are cached next to the CIF (`urea_0.owf.json`,
+`urea_ce-b3lyp_dimers/`, ...), so rerunning the same command is nearly free (urea: 4.5 s → 0.3 s).
+`--no-cache` keeps them in memory instead.
+
+`--dry-run` skips the quantum chemistry and uses placeholder energies, which is useful for
+checking the contact network quickly.
+
+## Charged and odd cases
+
+- `--charges 1,-1`: one net charge per unique molecule. This also switches on Wolf summation and
+  crystal-field polarisation.
+- `--atomic`: treat each atom as its own unit (for ionic crystals).
+- `-w solvated`: build the pair energies from solvent-polarised monomers. This is
+  experimental: it is about 10× slower and gives very different numbers.
+
+:::warning[Known rough edges]
+- `--temperature` only affects `cosmo-rs`. The free-energy summary is always at 298 K.
+- `--convergence-threshold` is ignored: the lattice sum always runs out to `-r`.
+- `--dry-run` doesn't apply to the DMA models; they run the full calculation.
+:::
+
+## All options
+
+<details>
+<summary><code>occ cg --help</code></summary>
+
+<CgHelp />
+
+</details>

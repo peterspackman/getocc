@@ -1,0 +1,131 @@
+---
+sidebar_label: elat
+sidebar_position: 6
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { urea } from './_inputs';
+import ElatHelp from './_help/elat.md';
+
+# `occ elat`
+
+Lattice energy of a molecular crystal, summed pair by pair. Along the way you get every pair
+energy, split into electrostatics, exchange–repulsion, polarisation and dispersion. That
+breakdown is usually the interesting part. The
+[lattice energy tutorial](../crystal-lattice-energies.mdx) covers the background.
+
+```bash
+occ elat <crystal.cif> [-m model] [options]
+```
+
+<InteractiveCommand
+  id="elat-urea"
+  command="occ elat urea.cif -m ce-hf"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['urea_elat_results.json']}
+/>
+
+## Models
+
+| `-m` | Monomers | Dispersion | Urea (kJ/mol) | Time |
+|---|---|---|---|---|
+| `ce-b3lyp` (default) | B3LYP/6-31G(d,p) | D2 | −128.4 | 4.2 s |
+| `ce-hf` | HF/3-21G | D2 | −129.6 | 2.1 s |
+| `ce-1p` | B3LYP/def2-SVP | XDM | −118.2 | 3.1 s |
+| `ce-2p` | B3LYP/def2-SVP | XDM | −121.7 | 2.9 s |
+| `ce-5p` | ωB97M-V/def2-SVP | XDM | −124.3 | 4.2 s |
+| `gfn2` | GFN2-xTB, E(AB) − E(A) − E(B) | D4 | −134.9 | 0.4 s |
+
+Times are on 8 threads. The `ce-1p` and `ce-2p` variants also come with ωB97M-V monomers:
+`ce-1p-wb97m-v`, `ce-2p-wb97m-v`.
+
+**CE models.** occ runs an SCF on each unique molecule once. It then builds each pair energy from
+the monomer densities: Coulomb, exchange, repulsion, polarisation and dispersion, with each term
+scaled by a fitted factor. For `ce-b3lyp` the factors are 1.057, 0.618, 0.618, 0.740 and 0.871.
+
+**`gfn2`** gives only a total per pair, so the component columns print zero. `--xtb` does the
+same as `-m gfn2`, and overrides any `-m` you also give.
+
+**External.** `--external-command "python3 my_model.py"` hands each monomer and dimer to your
+program as JSON on stdin, and expects `{"energy": <Hartree>}` back on stdout. The pair energy is
+E(AB) − E(A) − E(B). Use this to plug in an ML potential; see `examples/external_energy` in the
+occ repo. The command is split on spaces with no shell quoting, and there's no timeout.
+
+## How the sum works
+
+1. Find every unique pair out to `-r` (default 30 Å).
+2. Compute the pairs whose nearest atoms are within 3.8 Å, and sum E<sub>lat</sub> = ½ Σ
+   E<sub>pair</sub> over each unique molecule's neighbours.
+3. Grow the shell by `--radius-increment` (3.8 Å) and add the new pairs. Stop when the energy
+   changes by less than `--convergence-threshold` (1 kJ/mol).
+
+Two consequences:
+- There are always at least two shells.
+- `-r` is a hard cap, not the summation radius. If the sum hits the cap, it "converges" there
+  without a warning.
+
+Urea stops after the second shell (7.6 Å), because that shell moved the total by only 0.7 kJ/mol.
+Tightening the threshold doesn't necessarily buy convergence. Polar crystals converge slowly
+and not monotonically, and at 0.1 kJ/mol urea swings between −125 and −128 kJ/mol all the way out
+to the 30 Å cap.
+
+The result is per molecule of the asymmetric unit, in kJ/mol.
+
+## Output
+
+```text
+Neighbors for molecule 0
+     Rn      Rc                Symop   E_coul     E_ex    E_rep    E_pol   E_disp    E_tot
+  1.914   4.304          y-1,-x,-z+1  -41.150  -35.824   66.324   -9.161   -7.015  -37.555
+  2.086   4.686              x,y,z-1  -48.765  -41.392   75.656  -13.339   -7.237  -46.566
+  2.442   4.939            y-1,-x,-z    1.178   -6.009   11.211   -2.414   -9.026   -5.186
+  ...
+Lattice energy: -128.401 kJ/mol
+```
+
+- `Rn` is the nearest-atom distance and `Rc` the centre-of-mass distance (both Å).
+- The component columns are **unscaled**; `E_tot` is the **scaled** total. So the components won't
+  add up to `E_tot`.
+
+`urea_elat_results.json` (or `--json FILE`) holds every computed pair, with the same unscaled
+components and scaled total, plus the full crystal. It doesn't include the lattice energy itself.
+
+## Other options
+
+- `--charges 1,-1` / `--multiplicities 1,2`: one value per unique molecule, in CIF order. CE
+  models only: `gfn2` ignores them.
+- `--crystal-polarization`: replace the pairwise polarisation with the polarisation in the full
+  crystal field. Urea goes from −128.4 to −122.9 kJ/mol.
+- `--normalize-hbonds`: reset X–H bond lengths to neutron values before starting (C–H 1.083,
+  N–H 1.009, O–H 0.983 Å). Also writes `urea_norm.cif`. Worth it for X-ray structures, where H
+  atoms sit too close to their parent atom.
+- `--spherical`: spherical rather than Cartesian basis functions for the monomers (urea:
+  −127.9 vs −128.4 kJ/mol).
+- `--elastic-fit`: fit Lennard-Jones potentials to the pairs and print an elastic tensor. See
+  [`occ elastic_fit`](./overview#elastic_fit).
+
+## Caching
+
+Monomer wavefunctions (`urea_0.owf.json`), monomer energies and pair energies
+(`urea_ce-b3lyp_dimers/`) are saved next to the CIF and reused. A rerun drops from 4.2 s to
+0.2 s.
+
+:::warning[The cache doesn't know what changed]
+It's keyed on the CIF name and the model only. Rerun with different `--charges`, `--spherical` or
+`--normalize-hbonds`, or after editing the CIF, and you get the **old** pair energies back. Delete
+the cached files, or work in a fresh directory.
+:::
+
+:::danger[Don't use `-w` / `--wolf`]
+In 0.10.0 the Wolf correction double-counts the Coulomb term for CE models. Urea comes out at
+about −250 kJ/mol instead of −128, and differs from run to run. Leave it off.
+:::
+
+## All options
+
+<details>
+<summary><code>occ elat --help</code></summary>
+
+<ElatHelp />
+
+</details>

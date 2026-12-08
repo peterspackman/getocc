@@ -1,0 +1,146 @@
+---
+sidebar_label: dma
+sidebar_position: 4
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water } from './_inputs';
+import DmaHelp from './_help/dma.md';
+
+# `occ dma` / `occ population`
+
+Distributed multipoles, partial charges and bond orders from a wavefunction. `occ population` is
+the same command under another name. Both run the DMA and write a punch file; add
+`--no-punch` if you only want charges.
+
+```bash
+occ dma <wavefunction> [options]
+```
+
+The wavefunction can be `.owf.json`, `.fchk` or `.molden`, from any SCF in occ, including
+unrestricted, ECP and GFN2-xTB. All three formats give identical results.
+
+Run this first to make a wavefunction, then the block after it:
+
+<InteractiveCommand
+  id="dma-scf"
+  command="occ scf water.xyz b3lyp def2-svp --spherical"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+<InteractiveCommand
+  id="dma-water"
+  command="occ population water.owf.json --charges mulliken,lowdin,chelpg,hirshfeld,eeq --bond-orders --no-punch"
+/>
+
+## Distributed multipoles
+
+```bash
+occ dma water.owf.json                    # → dma.punch
+occ dma water.owf.json --max-rank=2 -p water.punch --json water_dma.json
+```
+
+This is Stone's DMA, in the GDMA-2 style:
+- Products of tight primitives (exponent sum above `--switch`, default 4) are expanded
+  analytically and moved to the nearest site.
+- The diffuse remainder is integrated on a grid, with each grid point assigned to an atom
+  by distance scaled by the atomic radius.
+- Sites are the atoms, nothing else.
+
+| Setting | Default | Change with |
+|---|---|---|
+| max rank | 4 (H: 1) | `--max-rank`, `--atom-limit H=2` |
+| site radius | 0.65 Å (H: 0.35 Å) | `--atom-radius O=0.5` |
+| analytic/grid switch | 4.0 | `--switch` (0 = all on the grid) |
+| nuclei included | yes | `--no-nuclei` |
+
+Put `--atom-radius` and `--atom-limit` *after* the wavefunction file. They take a variable
+number of values, so placed first they swallow the filename.
+
+The log prints each site's multipoles (Q00, Q10, Q11c, Q11s, ...) in atomic units, then the total
+about the origin. Positions are in Å.
+
+```text
+O          x = -0.702196  y = -0.056060  z =  0.009942 angstrom
+           Maximum rank =  4   Radius =  0.650 angstrom
+                   Q00  =  -0.288920
+|Q1| =   0.493119  Q10  =  -0.010946  Q11c =   0.258409  Q11s =   0.419847
+```
+
+`--json` writes the same data in machine-readable form: settings, sites with multipoles, the
+total, and the transform from the input frame (see below).
+
+## Charges and bond orders
+
+```bash
+occ population water.owf.json --charges hirshfeld,chelpg --bond-orders --no-punch
+```
+
+| `--charges` | What | Needs |
+|---|---|---|
+| `mulliken` | partition of PS | any wavefunction |
+| `lowdin` | partition of S<sup>½</sup>PS<sup>½</sup> | any wavefunction |
+| `chelpg` | fit to the ESP on a grid | any wavefunction |
+| `hirshfeld` | stockholder partition of the density | all-electron (not xTB) |
+| `eeq` | electronegativity equilibration | geometry and total charge only |
+| `xtb` | GFN2-xTB's own charges | an xTB wavefunction |
+
+```text
+   #          chelpg        eeq  hirshfeld     lowdin   mulliken
+   0 O      -0.71379   -0.59246   -0.30950   -0.14492   -0.29114
+   1 H       0.35730    0.29729    0.15429    0.07033    0.14439
+   2 H       0.35649    0.29517    0.15521    0.07459    0.14675
+Mayer bond orders (> 0.1)
+   0 O       1 H       1.01058
+   0 O       2 H       1.00864
+```
+
+A factor of five between schemes on the same oxygen is normal: charges are a choice, not an
+observable. The columns come out in alphabetical order, whatever order you asked for.
+
+`--bond-orders` gives Mayer bond orders. The log shows those above 0.1; `--json` has the full
+matrix and valences.
+
+## Choosing a frame
+
+By default everything is reported in the input frame. `--axis-method` moves the molecule to its
+centre of mass and rotates it first:
+
+| `--axis-method` | Axes |
+|---|---|
+| `none` (default) | input frame, untouched |
+| `nc` | NEIGHCRYS-style: x from atom a to b, y in the plane of a, b, c (`--axis-atoms a b c`, 0-based) |
+| `pca` | principal components of the positions |
+| `moi` | principal axes of inertia |
+
+The punch file, log and JSON all use that frame. `--write-oriented-xyz` saves the rotated
+geometry (`oriented.xyz`), and `--write-axis-file` saves a NEIGHCRYS-style axis definition
+(`molecule.mols`).
+
+```bash
+occ dma water.owf.json --axis-method=nc --axis-atoms 0 1 2 --write-axis-file --write-oriented-xyz
+```
+
+The `.mols` file always describes an `nc`-style frame from atoms 0, 1 and 2. It only matches the
+multipoles when you used `--axis-method=nc` with those atoms.
+
+## Force-field input for `ropt`
+
+```bash
+occ dma water.owf.json --write-csp-input water_ff.json --csp-force-field w99
+```
+
+This writes occ's own force-field JSON: the multipoles plus Buckingham repulsion–dispersion
+parameters (`w99`, `fit`, `williams-de`, or `none`). It's the molecule half of an
+[`occ ropt`](./overview#ropt) structure file; you still need to add the crystal. Asking for it
+switches the frame to `moi`.
+
+## All options
+
+<details>
+<summary><code>occ dma --help</code></summary>
+
+<DmaHelp />
+
+</details>

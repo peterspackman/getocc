@@ -38,7 +38,7 @@ occ tb urea.cif -L                       # periodic SCC, then a lattice energy
 
 It writes `water.owf.json` too, so it will overwrite a wavefunction from `occ scf` on the same file.
 
-### `dma` (alias `population`)
+### [`dma`](./dma) (alias `population`)
 
 Distributed multipoles, partial charges and bond orders from a wavefunction.
 
@@ -49,7 +49,7 @@ occ population water.owf.json --charges hirshfeld,chelpg --bond-orders
 
 The charge schemes are `mulliken`, `lowdin`, `chelpg`, `hirshfeld`, `eeq` and `xtb`.
 
-### `cube`
+### [`cube`](./cube)
 
 Evaluates a property on a grid and writes a Gaussian cube file.
 
@@ -87,7 +87,7 @@ occ view urea.cif
 
 ## Crystals
 
-### `elat`
+### [`elat`](./elat)
 
 Lattice energy, summed from pair energies until it converges.
 
@@ -115,7 +115,7 @@ them.
 occ pair -a water.owf.json -b water.owf.json --translation-b 3 0 0
 ```
 
-### `cg`
+### [`cg`](./cg)
 
 Crystal growth: interaction energies in solvent, surface energies, and the resulting shape.
 

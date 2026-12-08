@@ -1,0 +1,166 @@
+---
+sidebar_label: cube
+sidebar_position: 5
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water, urea } from './_inputs';
+import CubeHelp from './_help/cube.md';
+
+# `occ cube`
+
+Evaluates a property (density, ESP, an orbital, ...) on a grid and writes a Gaussian cube file,
+or on a list of points and writes plain text.
+
+```bash
+occ cube <input> [property] [spin] [options]
+```
+
+The input is usually a wavefunction from [`occ scf`](./scf) or [`occ tb`](./tb). It can be
+`.owf.json`, `.fchk` or `.molden`. A plain `.xyz` is enough for properties that only need the
+geometry.
+
+Run this first to make a wavefunction, then the block after it:
+
+<InteractiveCommand
+  id="cube-scf"
+  command="occ scf water.xyz b3lyp def2-svp --spherical"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+<InteractiveCommand
+  id="cube-density"
+  command="occ cube water.owf.json density -n 50 -o density.cube"
+  expectedOutputs={['density.cube']}
+/>
+
+:::warning[Set the grid]
+The default grid is 11 points a side at 0.2 bohr. That box is 2 bohr wide, which doesn't even
+reach water's hydrogens. Always pass `-n` (and maybe `--da`), or use `--adaptive`.
+:::
+
+## Properties
+
+| Property | What it is | Needs |
+|---|---|---|
+| `density` (default; also `rho`, `electron_density`) | total electron density | wavefunction |
+| `rho_alpha`, `rho_beta` | α or β spin density | wavefunction |
+| `esp` | electrostatic potential (electrons plus nuclei) | wavefunction |
+| `mo` | signed orbital amplitude ψ, so the lobes keep their sign | wavefunction, `--orbital` |
+| `mo_density` | ψ² for one orbital | wavefunction, `--orbital` |
+| `deformation_density` | density minus the promolecule | wavefunction |
+| `xc` | XC energy *per electron* (ε<sub>xc</sub>), from `--functional` (default `blyp`) | wavefunction |
+| `promolecule` | sum of spherical atomic densities | geometry only |
+| `eeqesp` | ESP of EEQ point charges (assumes a neutral molecule) | geometry only |
+| `void` | promolecule density over a crystal's unit cell | a CIF |
+
+Everything is in atomic units: e/bohr³ for densities, Hartree/e for potentials.
+
+For a GFN2-xTB wavefunction, `esp` comes from xTB's own multipoles, not the full ESP operator.
+That matches what the method actually sees.
+
+`xc` uses whatever functional you name with `--functional`, *not* the one the wavefunction came
+from. Multiply it by ρ if you want an energy density.
+
+## Orbitals
+
+```bash
+occ cube water.owf.json mo --orbital homo -n 50 -o homo.cube
+occ cube water.owf.json mo --orbital lumo+1 -n 50 -o lumo1.cube
+occ cube water.owf.json mo --orbital 3 -n 50 -o mo3.cube        # 1-based: the third MO
+occ cube cation.owf.json mo beta --orbital lumo -n 50 -o b.cube # UHF: pick a spin
+```
+
+`--orbital` takes `homo`, `lumo`, `homo-N`, `lumo+N`, or a 1-based index, one orbital at a time.
+For unrestricted wavefunctions, `mo` and `mo_density` need `alpha` or `beta` as the third
+positional argument. HOMO and LUMO are then counted within that spin.
+
+That third positional (`spin`) only affects orbital properties. For spin densities use
+`rho_alpha` or `rho_beta`: `density alpha` quietly gives you the total density.
+
+## Grids
+
+| Option | Meaning |
+|---|---|
+| `-n 50` or `-n 40 40 60` | points per axis (give 1 or 3 values) |
+| `--da`, `--db`, `--dc` | step along each axis, in **bohr**: a scalar, or a full 3-vector for skewed grids |
+| `--origin x y z` | corner of the grid, in **bohr** |
+| `--adaptive` | size the box to the property instead |
+
+By default the box is centred on the molecule, with a 0.2 bohr step.
+
+`--adaptive` walks out along ±x, ±y and ±z until the value drops below `--threshold` (default
+1e-6), then pads by `--buffer` (Å, default 2). If you also give `-n`, the point count is kept
+and the step stretched to fit. Give `--da` and the step is kept instead.
+
+```bash
+occ cube water.owf.json density --adaptive -o density.cube
+```
+
+For water that's a 90 × 104 × 94 grid (about 12 MB), in under half a second.
+
+## Points instead of a grid
+
+`--points` evaluates at arbitrary points. The file is the count, then `x y z` in bohr:
+
+```text title="pts.txt"
+2
+0.0 0.0 3.0
+0.0 0.0 6.0
+```
+
+```bash
+occ cube water.owf.json esp --points pts.txt -o esp.txt
+```
+
+The output is the count again, then `x y z value` per line. Grid options are ignored.
+
+## No wavefunction needed
+
+```bash
+occ cube water.xyz promolecule -n 50 -o promol.cube
+occ cube water.xyz eeqesp -n 50 -o eeq.cube
+```
+
+<InteractiveCommand
+  id="cube-promol"
+  command="occ cube water.xyz promolecule -n 40 -o promol.cube"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['promol.cube']}
+/>
+
+## Crystal voids
+
+```bash
+occ cube urea.cif void -n 40 -o urea_void.pgrid
+```
+
+This builds the promolecule density of the crystal around the unit cell and samples it over the
+cell. Voids are the low-density regions. The output is always a periodic `.pgrid` (CrystalExplorer
+format), even if you ask for `.cube`.
+
+<InteractiveCommand
+  id="cube-void"
+  command="occ cube urea.cif void -n 40 -o urea_void.pgrid"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['urea_void.pgrid']}
+/>
+
+## Output formats
+
+`--format cube` (the default), `ggrid` or `pgrid`. The last two are CrystalExplorer's binary
+grids; `pgrid` is periodic, so it drops the repeated end point on each axis. Cube files are in
+bohr, and values are written to 6 decimal places, so anything below 5 × 10⁻⁷ comes out as zero.
+
+## All options
+
+`occ cube x --list-properties` prints the property list. It wants an input argument, but any
+string will do.
+
+<details>
+<summary><code>occ cube --help</code></summary>
+
+<CubeHelp />
+
+</details>
