@@ -18,7 +18,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Command line',
       collapsed: false,
-      items: ['cli/overview'],
+      items: ['cli/overview', 'cli/scf'],
     },
     'references',
   ],
