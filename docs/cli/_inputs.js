@@ -39,3 +39,12 @@ H1 H 0.26900 0.76900 0.27900
 H2 H 0.14200 0.64200 -0.02800
 N1 N 0.14550 0.64550 0.18000
 O1 O 0.00000 0.50000 0.59660`;
+
+// Urea's elastic tensor (Voigt, GPa) from GFN2-xTB pair energies, for occ elastic.
+export const elasticTensor = `29.84 16.93 12.69 0 0 0
+16.93 29.84 12.69 0 0 0
+12.69 12.69 99.32 0 0 0
+0 0 0 10.26 0 0
+0 0 0 0 10.26 0
+0 0 0 0 0 30.68
+`;

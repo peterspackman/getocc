@@ -41,9 +41,9 @@ To cite a specific release of the software (reproducibility), use the [Zenodo DO
 
 ## Intermolecular Interaction Energy Models
 
-### CE-1p (default in OCC and CrystalExplorer)
+### CE-1p
 
-The current single-parameter model, calibrated against ωB97M-V/def2-QZVP reference interaction energies and recommended for most molecular-crystal applications:
+The newer single-parameter model (`-m ce-1p`; occ's default is still CE-B3LYP), calibrated against ωB97M-V/def2-QZVP reference interaction energies and recommended for most molecular-crystal applications:
 
 > Spackman, P. R., Spackman, M. A., & Gale, J. D. (2023). A transferable quantum mechanical energy model for intermolecular interactions using a single empirical parameter. *IUCrJ*, **10**(6), 754–765. [doi:10.1107/S2052252523008941](https://doi.org/10.1107/S2052252523008941)
 
@@ -60,9 +60,26 @@ The current single-parameter model, calibrated against ωB97M-V/def2-QZVP refere
 }
 ```
 
-### CE-B3LYP / CE-HF (legacy CrystalExplorer model)
+### CE-B3LYP / CE-HF
 
-The original multi-parameter scaled-energy model, still useful for legacy comparisons:
+The older scaled-energy models (`-m ce-b3lyp`, the default, and `-m ce-hf`). CE-B3LYP was introduced in:
+
+> Turner, M. J., Grabowsky, S., Jayatilaka, D., & Spackman, M. A. (2014). Accurate and Efficient Model Energies for Exploring Intermolecular Interactions in Molecular Crystals. *The Journal of Physical Chemistry Letters*, **5**(24), 4249–4255. [doi:10.1021/jz502271c](https://doi.org/10.1021/jz502271c)
+
+```bibtex
+@article{Turner2014CE,
+  author  = {Turner, Michael J. and Grabowsky, Simon and Jayatilaka, Dylan and Spackman, Mark A.},
+  title   = {{Accurate and Efficient Model Energies for Exploring Intermolecular Interactions in Molecular Crystals}},
+  journal = {The Journal of Physical Chemistry Letters},
+  volume  = {5},
+  number  = {24},
+  pages   = {4249--4255},
+  year    = {2014},
+  doi     = {10.1021/jz502271c}
+}
+```
+
+CE-HF and the extension to metal complexes, salts and open-shell systems:
 
 > Mackenzie, C. F., Spackman, P. R., Jayatilaka, D., & Spackman, M. A. (2017). CrystalExplorer model energies and energy frameworks: extension to metal coordination compounds, organic salts, solvates and open-shell systems. *IUCrJ*, **4**(5), 575–587. [doi:10.1107/S205225251700848X](https://doi.org/10.1107/S205225251700848X)
 
@@ -100,7 +117,7 @@ If you use OCC's elastic-tensor fitting (the Equilibrium Pairwise Model, EPM), p
 
 For background on what experimental elastic tensors actually measure (and why molecular-crystal elastic tensors are tricky in the first place):
 
-> Spackman, P. R., Grosjean, A., Thomas, S. P., Karothu, D. P., Naumov, P., & Spackman, M. A. (2022). Quantifying Mechanical Properties of Molecular Crystals: A Critical Overview of Experimental Elastic Tensors. *Angewandte Chemie International Edition*, **61**(12), e202110716. [doi:10.1002/anie.202110716](https://doi.org/10.1002/anie.202110716)
+> Spackman, P. R., Grosjean, A., Thomas, S. P., Karothu, D. P., Naumov, P., & Spackman, M. A. (2022). Quantifying Mechanical Properties of Molecular Crystals: A Critical Overview of Experimental Elastic Tensors. *Angewandte Chemie International Edition*, **61**(6), e202110716. [doi:10.1002/anie.202110716](https://doi.org/10.1002/anie.202110716)
 
 ```bibtex
 @article{Spackman2022Elastic,
@@ -108,7 +125,7 @@ For background on what experimental elastic tensors actually measure (and why mo
   title   = {{Quantifying Mechanical Properties of Molecular Crystals: A Critical Overview of Experimental Elastic Tensors}},
   journal = {Angewandte Chemie International Edition},
   volume  = {61},
-  number  = {12},
+  number  = {6},
   pages   = {e202110716},
   year    = {2022},
   doi     = {10.1002/anie.202110716}
@@ -117,4 +134,4 @@ For background on what experimental elastic tensors actually measure (and why mo
 
 ## Other Methods
 
-If you use functionals, basis sets, or external libraries through OCC (e.g. libxc, libint, libecpint), please cite their original references too. The [OCC README](https://github.com/peterspackman/occ#citation) lists the core dependency citations.
+If you use functionals or basis sets through OCC, cite their original papers too, and libxc for DFT. The [OCC README](https://github.com/peterspackman/occ#citation) lists what to cite for GFN2-xTB, openCOSMO-RS and RINSE.

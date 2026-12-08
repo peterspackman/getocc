@@ -3,6 +3,8 @@ sidebar_label: Overview
 sidebar_position: 1
 ---
 
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water, urea, elasticTensor } from './_inputs';
 import GlobalHelp from './_help/occ.md';
 
 # The `occ` command line
@@ -10,8 +12,10 @@ import GlobalHelp from './_help/occ.md';
 Everything goes through one binary: `occ <subcommand> [options]`. Below is each subcommand with a
 few typical runs. `occ <subcommand> --help` gives the full option list.
 
-The examples use `water.xyz` and a urea crystal, `urea.cif`, the same files as in the
-[tutorials](../basic-scf-calculations.mdx).
+The examples use `water.xyz` and a urea crystal, `urea.cif`: the same structures as the
+[tutorials](../basic-scf-calculations.mdx), where they're called `input.xyz` and `input.cif`. The
+boxes with a Run button work in the browser. Run the `scf` one first: the `dma`, `cube` and `pair`
+examples read its wavefunction.
 
 ## Molecules
 
@@ -20,8 +24,14 @@ The examples use `water.xyz` and a urea crystal, `urea.cif`, the same files as i
 HF, DFT, MP2 and CCSD(T), plus optimisation, transition states, NEB and frequencies. Writes a
 wavefunction (`water.owf.json`) for the commands further down to read.
 
+<InteractiveCommand
+  id="ov-scf"
+  command="occ scf water.xyz b3lyp def2-svp --spherical"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
 ```bash
-occ scf water.xyz b3lyp def2-svp --spherical          # single point
 occ scf water.xyz b3lyp def2-svp --driver=opt --freq  # optimise, then frequencies
 occ scf water.xyz b3lyp def2-svp -s water             # SMD solvation free energy
 ```
@@ -30,21 +40,33 @@ occ scf water.xyz b3lyp def2-svp -s water             # SMD solvation free energ
 
 GFN2-xTB tight binding, for molecules and periodic crystals.
 
+<InteractiveCommand
+  id="ov-tb"
+  command="occ tb urea.cif -L"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['urea.owf.json']}
+/>
+
 ```bash
 occ tb water.xyz                         # single point
 occ tb water.xyz --opt --freq -s water   # optimise in solvent, then frequencies
-occ tb urea.cif -L                       # periodic SCC, then a lattice energy
 ```
 
-It writes `water.owf.json` too, so it will overwrite a wavefunction from `occ scf` on the same file.
+On `water.xyz` it writes `water.owf.json` too, so it will overwrite a wavefunction from `occ scf`
+on the same file.
 
 ### [`dma`](./dma) (alias `population`)
 
 Distributed multipoles, partial charges and bond orders from a wavefunction.
 
+<InteractiveCommand
+  id="ov-dma"
+  command="occ population water.owf.json --charges hirshfeld,chelpg --bond-orders"
+  expectedOutputs={['dma.punch']}
+/>
+
 ```bash
-occ dma water.owf.json                    # multipoles → dma.punch
-occ population water.owf.json --charges hirshfeld,chelpg --bond-orders
+occ dma water.owf.json                    # just the multipoles → dma.punch
 ```
 
 The charge schemes are `mulliken`, `lowdin`, `chelpg`, `hirshfeld`, `eeq` and `xtb`.
@@ -53,18 +75,33 @@ The charge schemes are `mulliken`, `lowdin`, `chelpg`, `hirshfeld`, `eeq` and `x
 
 Evaluates a property on a grid and writes a Gaussian cube file.
 
+<InteractiveCommand
+  id="ov-cube"
+  command="occ cube water.owf.json mo --orbital homo -n 50 -o homo.cube"
+  expectedOutputs={['homo.cube']}
+/>
+
+That's the HOMO, signed, so the lobes keep their phase. Others:
+
 ```bash
 occ cube water.owf.json density -n 50 -o density.cube
 occ cube water.owf.json esp -n 40 -o esp.cube
-occ cube water.owf.json mo --orbital homo -o homo.cube   # signed, so lobes keep their phase
 ```
 
 ### `isosurface`
 
 Surface meshes (PLY), with properties coloured on.
 
+<InteractiveCommand
+  id="ov-iso"
+  command="occ isosurface water.xyz"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['surface.ply']}
+/>
+
+That's the promolecule surface. Others:
+
 ```bash
-occ isosurface water.xyz                       # promolecule surface → surface.ply
 occ isosurface water.xyz env.xyz --kind hirshfeld   # Hirshfeld surface of water inside env
 occ isosurface water.xyz -w water.owf.json --kind electron_density --properties esp
 ```
@@ -91,9 +128,17 @@ occ view urea.cif
 
 Lattice energy, summed from pair energies until it converges.
 
+<InteractiveCommand
+  id="ov-elat"
+  command="occ elat urea.cif -m gfn2"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['urea_elat_results.json']}
+/>
+
+That uses GFN2-xTB pair energies, which is fast. The default is CE-B3LYP:
+
 ```bash
-occ elat urea.cif             # CE-B3LYP pair energies (the default)
-occ elat urea.cif -m gfn2     # GFN2-xTB pair energies, much faster
+occ elat urea.cif
 ```
 
 Results go to `urea_elat_results.json`.
@@ -102,34 +147,43 @@ Results go to `urea_elat_results.json`.
 
 The unique molecular pairs in a crystal, out to some radius.
 
-```bash
-occ dimers urea.cif -r 6 --json dimers.json
-```
+<InteractiveCommand
+  id="ov-dimers"
+  command="occ dimers urea.cif -r 6 --json dimers.json"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['dimers.json']}
+/>
+
 
 ### `pair`
 
 The interaction energy of one pair of molecules, given their two wavefunctions and where to put
 them.
 
-```bash
-occ pair -a water.owf.json -b water.owf.json --translation-b 3 0 0
-```
+<InteractiveCommand
+  id="ov-pair"
+  command="occ pair -a water.owf.json -b water.owf.json --translation-b 3 0 0"
+/>
+
 
 ### [`cg`](./cg)
 
 Crystal growth: interaction energies in solvent, surface energies, and the resulting shape.
 
 ```bash
-occ cg urea.cif -s water --surface-energies 10 --morphology   # → urea_vacuum.ply, urea_water.ply
+occ cg urea.cif -s water --surface-d-min 3   # → urea_vacuum.ply, urea_water.ply
 ```
 
 ### `surface_cuts`
 
 Low-index faces of a crystal.
 
-```bash
-occ surface_cuts urea.cif --count 5
-```
+<InteractiveCommand
+  id="ov-cuts"
+  command="occ surface_cuts urea.cif --count 5"
+  inputFiles={{ 'urea.cif': urea }}
+/>
+
 
 ### `embed`
 
@@ -155,7 +209,7 @@ Fits an elastic tensor to the pair energies from `elat`.
 
 ```bash
 occ elastic_fit urea_elat_results.json
-occ elat urea.cif --elastic-fit           # or in one go
+occ elat urea.cif --elastic-fit           # in one go: uses more pairs, so the numbers differ
 ```
 
 ### `elastic`
@@ -163,9 +217,14 @@ occ elat urea.cif --elastic-fit           # or in one go
 Analyses an elastic tensor: Young's, bulk and shear moduli, and meshes showing how they
 vary with direction.
 
-```bash
-occ elastic --tensor tensor.txt      # → elastic_youngs_modulus.ply, ...
-```
+<InteractiveCommand
+  id="ov-elastic"
+  command="occ elastic --tensor tensor.txt"
+  inputFiles={{ 'tensor.txt': elasticTensor }}
+  expectedOutputs={['elastic_youngs_modulus.ply']}
+/>
+
+`tensor.txt` is the 6×6 Voigt matrix in GPa; this one is urea's, from GFN2 pair energies.
 
 ### `compack`
 
@@ -180,9 +239,13 @@ occ compack landscape.cif --matrix   # every pair of data blocks
 
 Structure descriptors: RINSE hashes for crystals, Steinhardt order parameters.
 
-```bash
-occ describe urea.cif --descriptor rinse --json rinse.json
-```
+<InteractiveCommand
+  id="ov-describe"
+  command="occ describe urea.cif --descriptor rinse --json rinse.json"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['rinse.json']}
+/>
+
 
 ## Scripting
 

@@ -17,7 +17,7 @@ It ships as:
 ## How these tutorials work
 
 Every command block in these pages is live. Press **Run** and the command executes in your
-browser: the OCC WebAssembly build is downloaded once (about 30 MB) and then runs in a web worker,
+browser: the OCC WebAssembly build is downloaded once (about 35 MB) and then runs in a web worker,
 so the page stays responsive while it works. The status line under each block tells you what
 happened and how long it took.
 

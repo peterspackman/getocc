@@ -117,8 +117,8 @@ occ scf o2.xyz ghf def2-svp --multiplicity=3
 ```
 
 Unrestricted is used if the multiplicity is above 1, the method starts with `u`, or you pass
-`-u`. A leading `g` gives a general (spin-mixed) reference, but only for HF and MP2: there's no
-GKS. Coupled cluster takes RHF or UHF references only.
+`-u`. A leading `g` (`ghf`) gives a general (spin-mixed) reference, for HF only: there's no
+GKS, and MP2 and coupled cluster take RHF or UHF references only.
 
 ## Output
 
@@ -162,8 +162,9 @@ for CHELPG charges. For other charge schemes and bond orders, run
 
 **Optimiser.** The default is a trust-region Newton step in TRIC internal coordinates, in the
 style of geomeTRIC. Use `--optimizer cartesian` or `--optimizer lbfgs` for the alternatives.
-The convergence knobs (`--opt-gradient-max`, ...) are in Ha/bohr and are checked in internal
-coordinates.
+The convergence knobs (`--opt-gradient-max`, ...) are in Ha/bohr and bohr, and are checked per
+atom in Cartesians (the `--help` text says internal coordinates; it's wrong). See
+[Geometry optimisation](../features/geometry) for the details.
 
 **Frequencies.** `--freq` only does something with `opt`; on a single point it is silently
 ignored. `ts` always computes frequencies. They come out as `<stem>_hess.json` and
@@ -173,8 +174,8 @@ ignored. `ts` always computes frequencies. They come out as `<stem>_hess.json` a
 - restricted meta-GGAs
 - SMD solvent
 
-Anything else (GHF, VV10, unrestricted meta-GGA, DRACO radii, smearing) falls back to finite
-differences of the gradient. The log says which one ran and why. Force a method with
+Anything else (GHF, VV10, unrestricted meta-GGA, smearing) falls back to finite differences of
+the gradient. `--draco` has no gradients at all, so no `opt` or `--freq` with it. The log says which one ran and why. Force a method with
 `--hessian-method analytic|fd`.
 
 **Transition states.** `--driver=ts` follows the lowest mode by default. Pick another with
@@ -188,23 +189,35 @@ afterwards.
 occ scf reactant.xyz b3lyp def2-svp --driver=neb --product product.xyz --neb-images 8 --neb-ts
 ```
 
-Gradients, and so `opt`/`ts`/`neb`, work for HF and DFT only, not MP2 or CC.
+Gradients, and so `opt`/`ts`/`neb`, work for HF, DFT and `gfn2`, not MP2 or CC.
+
+:::warning[`-d4` and `-xdm` break frequencies]
+With dispersion, the Hessian step fails (`Unknown functional name b3lyp-d4`), no `_freq.json` is
+written, and occ still exits 0. Optimisation with dispersion works.
+:::
 
 ## Solvent
 
-`-s` turns on SMD: a CPCM reaction field plus the SMD non-electrostatic (CDS) terms. occ runs the
-gas-phase SCF first, then the solvated one, and reports the solvation free energy.
+`-s` turns on SMD: a CPCM reaction field plus the SMD non-electrostatic (CDS) terms. For a single
+point, occ runs the gas-phase SCF first, then the solvated one, and reports the solvation free
+energy. With `opt`, `ts` or `grad` it only runs the solvated one, and prints no ΔG.
 
-```bash
-occ scf water.xyz b3lyp def2-svp --spherical -s water
-```
+<InteractiveCommand
+  id="scf-smd"
+  command="occ scf water.xyz b3lyp def2-svp --spherical -s water"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json', 'water.solvated.owf.json']}
+/>
 
 There are 179 solvents, named as in `share/solvent/smd.json` (`water`, `ethanol`,
 `1,4-dioxane`, ...).
 
 - `--draco` scales the cavity radii by EEQ atomic charges (DRACO) instead of using fixed radii.
 - `-f surface.txt` writes the cavity surface, one point per row: `atom_idx x y z area q asc` (bohr).
-- For COSMO-RS free energies, use [`occ cosmo-rs`](./overview).
+  Despite its name, `q` is the solute's electrostatic potential; `asc` is the surface charge.
+- For COSMO-RS free energies, use [`occ cosmo-rs`](../features/solvation#opencosmo-rs).
+
+[Solvation](../features/solvation) has the details and a comparison of the models.
 
 ## Point charges
 
@@ -224,9 +237,12 @@ For most runs the defaults (`--ri auto`) are what you want:
 - **Coulomb (J)** is always density-fitted.
 - **Exact exchange (K)** is density-fitted up to 600 basis functions, then switches to COSX.
   It also switches early if the 3-centre integrals don't fit in `--df-max-memory` (0.5 GiB by
-  default).
-- **Auxiliary basis:** `def2-universal-jkfit`, or the matching `-jkfit` for cc-pVTZ and up.
-  Correlated methods get a matching `-rifit`.
+  default, 128 MiB in the browser).
+- **Auxiliary basis:** `def2-universal-jkfit` (`-jfit` when there's no exact exchange), or the
+  matching `-jkfit` for cc-pVTZ and up. Correlated methods get the matching `-rifit`, else
+  def2-TZVP-RIFIT.
+
+[Integrals and speed](../features/performance) has measurements and when to override this.
 
 The log says what it picked, e.g. `Coulomb (J): density fitting [def2-universal-jkfit]`.
 
