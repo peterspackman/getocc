@@ -1,0 +1,315 @@
+---
+sidebar_position: 3
+title: Integrals and speed
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water } from '../cli/_inputs';
+
+# Integrals and speed
+
+What makes an `occ scf` run fast in 0.10.0, what it costs in accuracy, and what to change when
+a molecule gets big. The short version of the options is in
+[occ scf → Speed](../cli/scf#speed). This page has the measurements behind it.
+
+Everything below was run on an Apple M3 Pro (5 performance + 6 efficiency cores) with the
+native 0.10.0 build.
+
+## Integral engine
+
+Gaussian integrals come from [libcint](https://github.com/sunqm/libcint) (6.1.2, built in).
+qcint, the SIMD fork, is a build option (`USE_QCINT`) and is off by default.
+
+Four-centre integrals are screened with Schwarz bounds. The cutoff is `--integral-precision`
+(default `1e-12`; it's in `--help-expert`). Conventional runs are integral-direct: nothing
+four-centre is stored, so they're cheap on memory and expensive on time.
+
+## J and K: what's actually on by default
+
+Every SCF builds a Coulomb matrix J and, for HF and hybrids, an exchange matrix K. In 0.10.0
+the default `--ri auto` density-fits J **for every molecule, water included**. Exact K
+depends on size:
+
+| Condition | J | K |
+|---|---|---|
+| ≤ 600 basis functions, store fits | DF | DF |
+| > 600 basis functions | DF | COSX |
+| 3-centre store over `--df-max-memory` (0.5 GiB) | DF, or Split-RI-J | COSX |
+| DF-K intermediate (n<sub>occ</sub> × n<sub>bf</sub> × n<sub>aux</sub>) over 2 GiB | DF | COSX |
+| Pure functional (no K) | DF | — |
+
+The log line tells you what you got:
+
+```text
+Coulomb  (J): density fitting [def2-universal-jkfit]
+Exchange (K): density fitting [def2-universal-jkfit]
+```
+
+- **DF (RI)** fits the orbital products in an auxiliary basis. The 3-centre integrals
+  (μν|P) are computed once and kept in a packed, screened store, so later iterations are
+  mostly matrix multiplies.
+- **COSX** does exchange seminumerically: one index analytic, one on a grid. By default it
+  follows ORCA's grid schedule: GRIDX1 early, GRIDX2 once nearly converged, then the final
+  exchange energy on GRIDX3. `--cosx-grid 1|2|3` pins a single grid.
+- **Split-RI-J** builds J without storing anything. You get it when K is COSX or absent and
+  either the store doesn't fit or you pass `--direct-df`. `--split-ri-j` forces it.
+
+### Auxiliary basis
+
+| Situation | Aux basis |
+|---|---|
+| J and K fitted | `def2-universal-jkfit` |
+| J only (COSX, or a pure functional) | `def2-universal-jfit` |
+| cc-pVTZ, cc-pVQZ, cc-pV5Z | the matching `cc-pvXz-jkfit` (for J and K) |
+| MP2 / CCSD (RI/C) | matched `-rifit` (`def2-svp-rifit`, `cc-pvtz-rifit`...), else `def2-tzvp-rifit` |
+
+The table lives in `share/basis/fitting_defaults.json`, along with the 600-function crossover.
+Edit it if you want different defaults.
+
+`-d auto` generates an auxiliary basis from the orbital basis by pivoted Cholesky (the source
+cites Lehtola, JCTC 2021, 17, 6886). `--df-auto-threshold` (default `1e-4`) sets how tight.
+It's big: 402 functions for water/def2-TZVP. occ warns past 2000.
+
+## Accuracy and cost
+
+### Water, in your browser
+
+HF/def2-TZVP on water (43 basis functions), conventional first:
+
+<InteractiveCommand
+  id="perf-water-none"
+  command="occ scf water.xyz hf def2-tzvp --spherical --ri none"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+Then the default (DF-J, DF-K):
+
+<InteractiveCommand
+  id="perf-water-df"
+  command="occ scf water.xyz hf def2-tzvp --spherical"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+COSX for K:
+
+<InteractiveCommand
+  id="perf-water-cosx"
+  command="occ scf water.xyz hf def2-tzvp --spherical --ri cosx"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+And a generated aux basis:
+
+<InteractiveCommand
+  id="perf-water-autoaux"
+  command="occ scf water.xyz hf def2-tzvp --spherical -d auto"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+| | E (Hartree) | Error (µE<sub>h</sub>) |
+|---|---|---|
+| `--ri none` | −76.058656411 | — |
+| default (DF-JK) | −76.058650705 | +5.7 |
+| `--ri cosx` | −76.058814414 | −158 |
+| `-d auto` | −76.058618700 | +37.7 |
+
+At this size, all four take well under a second natively.
+
+### Caffeine
+
+24 atoms, C<sub>8</sub>H<sub>10</sub>N<sub>4</sub>O<sub>2</sub>, geometry from GFN2-xTB
+(`occ tb --opt`). def2-SVP is 246 basis functions, so the default is DF-JK.
+
+<details>
+<summary>caffeine.xyz</summary>
+
+```text
+24
+caffeine, GFN2-xTB geometry
+C    -3.265028    -1.057074     0.042026
+N    -2.271954    -0.018092     0.036284
+C    -0.909904    -0.204328     0.012333
+C    -0.365133     1.071994     0.017275
+N    -1.341531     2.005468     0.043023
+C    -2.461110     1.313564     0.053594
+H    -3.433173     1.764659     0.074030
+N     0.977863     1.280351    -0.002697
+C     1.831938     0.198368    -0.028072
+O     3.035714     0.332994    -0.045720
+N     1.253835    -1.066163    -0.032951
+C    -0.104272    -1.386868    -0.014216
+O    -0.499552    -2.539055    -0.020635
+C     2.202121    -2.168030    -0.060687
+H     1.630738    -3.093161    -0.064473
+H     2.822496    -2.098682    -0.953648
+H     2.847760    -2.121823     0.815727
+C     1.506506     2.626619     0.004015
+H     1.142060     3.167827    -0.868680
+H     1.177140     3.146004     0.903644
+H     2.592073     2.557686    -0.017751
+H    -2.752191    -2.017630     0.021308
+H    -3.910490    -0.970382    -0.833464
+H    -3.878140    -0.991510     0.942320
+```
+
+</details>
+
+`occ scf caffeine.xyz <method> def2-svp --spherical --threads=8 --ri <x>`:
+
+| Method | `--ri` | Error (µE<sub>h</sub>) | Iterations | Time (s) | Peak RSS (MiB) |
+|---|---|---|---|---|---|
+| HF | `none` | — | 12 | 17.4 | 109 |
+| HF | `jk` (= default here) | +589 | 12 | 1.3 | 516 |
+| HF | `cosx` | −839 | 14 | 5.3 | 368 |
+| B3LYP | `none` | — | 12 | 21.6 | 133 |
+| B3LYP | `jk` (= default here) | −49 | 12 | 2.7–3.4 | 540 |
+| B3LYP | `cosx` | −731 | 14 | 8.3 | 404 |
+
+Errors are against `--ri none`. Reference energies: HF −675.831962, B3LYP −679.881327.
+
+What to take from it:
+
+- **DF-JK is 6–13× faster** than conventional and costs a few hundred µE<sub>h</sub> on the
+  total energy (about 25 µE<sub>h</sub> per atom for HF). The J and K fitting errors have
+  opposite signs, so with only 20% exact exchange B3LYP mostly cancels.
+- **COSX is slower than DF at this size**. Nearly all its time is the exchange grid
+  (4.5 of 5.3 s for HF), and its error is bigger. It's the fallback for when DF won't fit,
+  not an upgrade.
+- Total energy errors mostly cancel in energy differences between similar structures, but
+  don't mix `--ri` settings across a set of runs you're going to subtract.
+
+### When the default picks COSX for you
+
+Same molecule, HF/def2-TZVP (494 basis functions, 8 threads). That's under the 600 crossover,
+but the packed 3-centre store would be 1.2 GiB:
+
+```text
+DF exchange would need 1200 MiB of stored 3-centre integrals, over the 512 MiB limit (--df-max-memory); using COSX instead
+Coulomb  (J): Split-RI-J, as the 3-centre integrals do not fit the 512 MiB store
+```
+
+| Run | J / K | Time (s) | Peak RSS (MiB) |
+|---|---|---|---|
+| default | Split-RI-J / COSX | 24.5 | 585 |
+| `--df-max-memory 2` | DF / DF (1014 MiB store) | 4.8 | 1463 |
+| `--ri jk` | DF / DF, store doesn't fit | 71.6 | 485 |
+
+So if you have the RAM, **raise `--df-max-memory`**. Here it's 5× faster. The two energies
+differ by 1.0 mE<sub>h</sub> (COSX lower), in line with the def2-SVP errors above.
+
+:::warning[`--ri jk` without the memory]
+Forcing DF when the store doesn't fit makes occ recompute the 3-centre integrals every
+iteration, and the log doesn't say so. That run took 72 s, 15× slower than the stored one
+and 3× slower than COSX. Always pair `--ri jk` with a big enough `--df-max-memory`.
+:::
+
+### Correlated methods
+
+`ri-mp2` (or `--mp2-backend ri`) fits the MP2 integrals in the matched `-rifit` basis. For
+ethanol/def2-SVP it changes the correlation energy by +220 µE<sub>h</sub>
+(−0.479240 → −0.479020). `--mp2-max-memory` and `--ccsd-max-memory` (default 1 GiB each)
+cap what those stages keep in memory.
+
+## Initial guess
+
+`--guess auto` uses SOAD (superposition of atomic densities in a built-in STO-3G) when
+STO-3G covers every element, and an atomic SCF per element otherwise. The other choices:
+
+| `--guess` | What it is |
+|---|---|
+| `core` (or `hcore`) | diagonalise the bare core Hamiltonian |
+| `soad` (or `sad`) | atomic densities in STO-3G, projected into your basis |
+| `sap` | superposition of atomic potentials; no ECP support |
+| `atomic` | one small SCF per element in your basis; works with ECPs |
+
+Caffeine, HF/def2-SVP, 2 threads:
+
+| `--guess` | First-iteration E (E<sub>h</sub>) | Iterations | Guess (s) | Total (s) |
+|---|---|---|---|---|
+| `core` | −504.7 | 17 | — | 2.10 |
+| `soad` (default) | −675.29 | 12 | 0.40 | 1.99 |
+| `sap` | −669.77 | 13 | 0.06 | 1.75 |
+| `atomic` | −675.42 | 11 | 0.79 | 2.35 |
+
+The converged energy is −675.83137. Any atomic guess saves about 5 iterations over `core`.
+Between them it's a wash. SAP was quickest overall here because the guess itself is
+nearly free.
+
+For water the counts are 10 (`core`) and 7 (default):
+
+<InteractiveCommand
+  id="perf-water-guess"
+  command="occ scf water.xyz hf def2-tzvp --spherical --guess core"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+## Incremental Fock builds
+
+Once the DIIS error drops below 10<sup>−2</sup>, HF builds G(ΔD) from the density change
+and adds it to the previous Fock matrix. Small ΔD means most shell pairs screen out. It's
+used only where it's both correct and cheaper:
+
+- HF with conventional integrals or COSX exchange. With COSX it switches back to full builds
+  near convergence, so you converge onto the full-build answer.
+- Not DFT (the XC part isn't linear in D), not DF-JK (no density screening to exploit), not
+  with implicit solvent (the core Hamiltonian changes each cycle).
+
+There's no option. It's automatic.
+
+## Threads
+
+```bash
+occ scf caffeine.xyz b3lyp def2-svp --threads=4
+```
+
+The default is 1 thread. The `=` is required: `--threads 4` is an error. It works before or
+after the subcommand.
+
+Caffeine/def2-SVP, default settings:
+
+| Method | 1 thread (s) | 2 threads (s) | Speed-up |
+|---|---|---|---|
+| HF | 3.51 | 1.95 | 1.8× |
+| B3LYP | 8.83 | 5.11 | 1.7× |
+
+Only 1 and 2 threads are measured here.
+
+Diagonalisation goes through LAPACK (`dsyevd`) when occ is built with `USE_SYSTEM_LAPACK`, and
+Eigen otherwise.
+
+### In the browser
+
+The WebAssembly build is compiled with threads, so its memory is a `SharedArrayBuffer`.
+Browsers only allow that on cross-origin-isolated pages (COOP/COEP headers). Without them the
+module won't load. The blocks on this site run single-threaded, as written.
+
+The browser build is also tighter on memory. The DF store limit is 128 MiB rather than
+512 MiB, and the DF-K intermediate budget is 192 MiB rather than 2 GiB. The 3-centre
+integrals are recomputed each iteration by default rather than stored.
+
+## Memory
+
+Conventional SCF is integral-direct, so memory is basis-size squared and small (109 MiB for
+caffeine/def2-SVP). With DF, these dominate:
+
+| What | Size | Control |
+|---|---|---|
+| Packed 3-centre store | about half of dense n<sub>bf</sub><sup>2</sup> × n<sub>aux</sub>: 251 MiB for caffeine/def2-SVP, 1014 MiB for def2-TZVP | `--df-max-memory` (GiB, default 0.5) |
+| DF-K half-transformed integrals | n<sub>occ</sub> × n<sub>bf</sub> × n<sub>aux</sub> doubles | env `OCC_DF_EXCHANGE_BUDGET_MB` (default 2048) |
+| MP2 / CCSD(T) integrals | method-dependent | `--mp2-max-memory`, `--ccsd-max-memory` (default 1 GiB) |
+
+Going over either of the first two doesn't fail under `--ri auto`. K moves to COSX, and J
+moves to Split-RI-J if even the J store won't fit. `--direct-df` stores nothing at all
+(J by Split-RI-J, DF-K recomputed each iteration).
+
+## What to switch on for a big molecule
+
+1. `--threads=N`.
+2. `--df-max-memory` as high as your RAM allows, so DF-JK stays on. Check the log for
+   `using COSX instead`.
+3. Keep `--ri` the same across every calculation you'll compare.

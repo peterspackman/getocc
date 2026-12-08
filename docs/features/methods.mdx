@@ -1,0 +1,303 @@
+---
+sidebar_position: 1
+title: Electronic structure methods
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water } from '../cli/_inputs';
+
+# Electronic structure methods
+
+What occ 0.10.0 can compute for a molecule, and where the edges are. Everything here runs
+through [`occ scf`](../cli/scf); that page has the option tables. This one goes into what each
+method actually does, what it costs, and what doesn't work yet.
+
+## At a glance
+
+| Method | References | Energy | Gradient (opt, TS, NEB) | Correlated density |
+|---|---|---|---|---|
+| HF | RHF, UHF, GHF | ✓ | ✓ | |
+| DFT (LDA → hybrid meta-GGA, range-separated) | RKS, UKS | ✓ | ✓ | |
+| + D4, XDM | as the functional | ✓ | ✓ | |
+| MP2 (conventional, RI, THC) | RHF, UHF | ✓ | | relaxed, RHF only |
+| CCSD, CCSD(T) (exact, DF, THC) | RHF, UHF | ✓ | | unrelaxed, RHF only |
+| GFN2-xTB | closed and open shell | ✓ | ✓ | |
+
+There is no ROHF, no GKS, no double hybrids and no MP2 or CC gradients. Analytic Hessians are
+covered in [occ scf](../cli/scf#drivers-optimise-ts-neb-gradient).
+
+## Hartree–Fock
+
+`hf` (or `rhf`) runs restricted HF. You get UHF if the name starts with `u`, if you pass `-u`,
+or if `--multiplicity` is above 1. A name starting with `g` (`ghf`) gives a general,
+spin-mixed reference. `rohf` isn't a method name: occ treats it as a functional and stops with
+`Unknown functional name rohf`.
+
+Coulomb is always density-fitted by default, and exchange is too below 600 basis functions (see
+[Speed](../cli/scf#speed)). That costs a little accuracy. For water in cc-pVDZ the default run
+gives −76.026513 Ha, and `--ri none` gives −76.026546 Ha, which matches ORCA 6.1 (NoRI) to
+1 × 10⁻⁹ Ha.
+
+## DFT
+
+### Naming a functional
+
+The method string is looked up in two places:
+
+1. **Shortcuts** in `share/methods/dft_methods.json`. There are 40: `lda`/`svwn`, `svwn5`,
+   `pbe`, `blyp`, `bp86`, `bpbe`, `b86bpbe`, `r2scan`, `tpss`, `b3lyp`, `b3lyp5`, `pbe0`,
+   `b3pw91`, `b97` and friends, `x3lyp`, `o3lyp`, `m062x`, `bhandhlyp`, `cam-b3lyp`, `wb97x`,
+   `wb97x-v`, `wb97m-v`, ...
+2. **libxc** for anything else, by its full lowercase name without the `xc_` prefix
+   (`hyb_gga_xc_b3lyp`, `mgga_x_m06_l`). Separate exchange and correlation parts with a
+   space. occ is built against libxc 6.2.2.
+
+```bash
+occ scf water.xyz "mgga_x_m06_l mgga_c_m06_l" def2-svp --spherical   # M06-L
+occ scf water.xyz ub3lyp def2-svp --spherical                       # force UKS
+```
+
+There's no command that lists functionals. The JSON file is the list of shortcuts, and
+[libxc's list](https://libxc.gitlab.io/functionals/) covers the rest. A name that matches
+neither fails straight away with `Unknown functional name`.
+
+:::warning[`b3lyp` is the Gaussian B3LYP]
+`b3lyp` is libxc's `hyb_gga_xc_b3lyp`, which uses VWN1RPA correlation, the same as Gaussian
+and ORCA's `B3LYP/G`. ORCA's plain `B3LYP` uses VWN5, which is `b3lyp5` here. For water in
+def2-SVP (`--ri none`):
+
+| | occ | ORCA 6.1 |
+|---|---|---|
+| `b3lyp` / `B3LYP/G` | −76.358240 | −76.358239 |
+| `b3lyp5` / `B3LYP` | −76.321094 | −76.321093 |
+
+They differ by 0.037 Ha (97 kJ/mol) in the total energy, so don't mix them.
+:::
+
+### What works
+
+| Family | Examples | Notes |
+|---|---|---|
+| LDA, GGA | `lda`, `pbe`, `blyp`, `bp86` | |
+| meta-GGA | `r2scan`, `tpss`, M06-L via libxc | grid-sensitive, see below |
+| global hybrid | `b3lyp`, `pbe0`, `m062x`, `bhandhlyp` | |
+| range-separated hybrid | `cam-b3lyp`, `wb97x`, `wb97m-v` | |
+| VV10 non-local | `wb97x-v`, `wb97m-v` | VV10 added once after the SCF, not self-consistently |
+
+`wb97m` is the same as `wb97m-v` (it includes VV10). `wb97x` doesn't.
+
+Double hybrids aren't implemented. `b2plyp` isn't a shortcut, and passing the libxc name
+`hyb_gga_xc_b2plyp` fails too.
+
+### Grids
+
+The default grid uses up to 302 angular points per radial shell (110 minimum), radial precision
+10⁻¹², NWChem-style pruning, and a reduced grid for H and He. That's fine for GGAs and hybrids,
+and a bit too coarse for meta-GGAs. Benzene, cc-pVDZ:
+
+| Grid | B3LYP (Ha) | r²SCAN (Ha) |
+|---|---|---|
+| default | −232.262744 | −232.124139 |
+| `--dft-grid-radial-precision 1e-14` | | −232.124355 |
+| 974/302 angular, radial 10⁻¹⁶ | −232.262743 | −232.124393 |
+
+So B3LYP moves by 1 µHa, and r²SCAN by 0.25 mHa. For meta-GGAs, add
+`--dft-grid-radial-precision 1e-14`, which gets you to within 0.04 mHa. More angular points
+alone barely help. The grid options are under `occ scf --help-expert`.
+
+## Dispersion
+
+Add a suffix to the method: `-d4` or `-xdm` (or pass `--xdm`). Both are added to the energy after
+the SCF and both have gradients, so `--driver=opt` sees them.
+
+<InteractiveCommand
+  id="methods-d4"
+  command="occ scf water.xyz b3lyp-d4 def2-svp --spherical"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+**D4** uses EEQ charges, not the wavefunction, so it costs nothing. Damping parameters come from
+`share/dftd4/functionals.json` (152 names, including `hf`). If the functional isn't in there,
+occ prints a warning and uses the **PBE** parameters:
+
+```text
+D4 parameters not found for functional 'r2scan' (...), using default PBE parameters
+```
+
+`r2scan`, `m062x`, `wb97x-v`, `wb97m-v` and `lda` are all missing, so `r2scan-d4` doesn't
+give r²SCAN-D4. Check the log.
+
+**XDM** computes the dispersion coefficients from the converged density (exchange-hole dipole
+moments), so it adds a few tens of ms per run on small molecules. Parameters are in
+`src/xdm/xdm_parameters.cpp` (taken from postg's aug-cc-pVTZ set): `hf`, `pbe`, `b86bpbe`,
+`blyp`, `bp86`, `b3lyp`, `pbe0`, `camb3lyp`, `tpss`, `b97`, and a few others. Anything else gets
+a1 = 0.7, a2 = 1.4 with a warning. That includes `cam-b3lyp`, because the table spells it
+`camb3lyp`. Set your own with `--xdm-a1` and `--xdm-a2`.
+
+**D3** isn't there. `b3lyp-d3` stops with `Unknown functional name b3lyp-d3`.
+
+A dispersion suffix on a correlated method (`mp2-d4`) computes D4 with PBE parameters, prints
+it, and then leaves it out of the MP2 total. Don't use it.
+
+## Composite methods
+
+There aren't any yet. `r2scan-3c` is in the shortcut file, and the log prints `GCP: gcp3c` and
+`Basis set: def2-mSVP`, but neither is used. You get plain r²SCAN in whatever basis you passed,
+with no D4 and no gCP. It gives the same energy to the last digit as `r2scan`, and def2-mSVP isn't
+bundled anyway.
+
+## Post-HF
+
+### MP2
+
+```bash
+occ scf water.xyz mp2 cc-pvdz --spherical                          # conventional
+occ scf water.xyz ri-mp2 cc-pvdz --spherical                       # RI (cc-pvdz-rifit)
+occ scf water.xyz thc-mp2 cc-pvdz --spherical                      # LS-THC + Laplace
+occ scf water.xyz mp2 cc-pvdz --spherical --mp2-spin-scaling scs   # SCS (or sos)
+```
+
+The log and the `.owf.json` give the same-spin and opposite-spin parts. With SCS, the log prints
+both the plain and the scaled correlation energy, and `MP2 total energy` is the scaled one.
+Open-shell MP2 runs on a UHF reference.
+
+Use RI unless you have a reason not to. Conventional MP2 holds the full MO integrals in memory: for
+benzene in cc-pVTZ (264 functions) it estimates 38 GB. The RI run took 1.4 s.
+
+MP2 always freezes the chemical core. `--ccsd-frozen-core` doesn't apply to it, so there's no
+all-electron MP2 from the CLI.
+
+### CCSD and CCSD(T)
+
+`ccsd` and `ccsd(t)` run on an RHF reference, or on UHF for open shells (`uccsd(t)`, or set
+`--multiplicity`). There are three integral backends:
+
+| Backend | Select with | Stores |
+|---|---|---|
+| exact (default) | `ccsd(t)` | the full vvvv block, O(V⁴) |
+| DF | `ri-ccsd(t)` or `--ccsd-backend df` | 3-centre integrals |
+| THC | `thc-ccsd(t)` or `--ccsd-backend thc` | THC factors, rank 6 × nbf by default |
+
+Frozen core is automatic: 1s for Li–Ne, [Ne] for Na–Ar, [Ar] from Sc on.
+`--ccsd-frozen-core 0` correlates everything, and N freezes the N lowest orbitals.
+
+<InteractiveCommand
+  id="methods-ccsdt"
+  command="occ scf water.xyz ccsd(t) cc-pvdz --spherical"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+With `--ri none` (so the HF reference is exact), water in cc-pVDZ against ORCA 6.1 (NoRI,
+frozen core):
+
+| | occ | ORCA 6.1 |
+|---|---|---|
+| E(HF) | −76.026545865 | −76.026545865 |
+| E<sub>corr</sub>(MP2) | −0.202008604 | −0.202008571 |
+| E(CCSD) | −76.238114092 | −76.238114070 |
+| E(CCSD(T)) | −76.241175970 | −76.241175941 |
+
+### Correlated densities
+
+`--density` replaces the SCF density with a correlated one: relaxed MP2 (Z-vector orbital
+response), or the unrelaxed Λ density for CCSD and CCSD(T). The wavefunction written is then the
+natural orbitals, so the multipoles in the log, and anything you run on the `.owf.json` (`cube`,
+`dma`, ...), see the correlated density. `--density-local` builds the CC density from
+cluster-in-molecule fragments instead, one per localised orbital. For something as small as water
+the clusters span the whole molecule, so it gives the canonical answer back (1.947 D below).
+
+<InteractiveCommand
+  id="methods-mp2-density"
+  command="occ scf water.xyz mp2 cc-pvdz --spherical --density"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+Water dipole moment in cc-pVDZ:
+
+| Density | μ (D) |
+|---|---|
+| HF | 2.074 |
+| B3LYP | 1.923 |
+| MP2, relaxed | 1.977 |
+| CCSD, unrelaxed | 1.957 |
+| CCSD(T), unrelaxed | 1.947 |
+
+Limits, each one an error message rather than a wrong answer:
+
+- RHF references only: `Correlated densities need a closed-shell restricted (RHF) reference`.
+- No density for SCS/SOS-MP2 or for the THC backend.
+
+The library also has unrelaxed MP3 and MP4 densities (`mpn_density` in the Python and Lua
+bindings). They aren't on the CLI, and neither are MP3 or MP4 energies.
+
+### What's in the `.owf.json`
+
+A correlated run writes the SCF orbitals (or the natural orbitals with `--density`). It adds
+`method`, a `correlation` block (`scf energy`, `correlation energy`, `same-spin energy`,
+`opposite-spin energy`, `ccsd correlation energy`, `triples correction`), and the correlated total
+in `energy.total`. Fields that don't apply are 0. The `frozen electrons` key is actually the total
+electron count, not the frozen core.
+
+## Basis sets and ECPs
+
+Basis sets are Basis Set Exchange JSON, read from the current directory and then
+`$OCC_DATA_PATH/basis`. [occ scf](../cli/scf#basis-sets) lists what's bundled. Shells are
+**Cartesian unless you pass `--spherical`**. For water in cc-pVDZ that's 25 functions instead of
+24, and 1.2 mHa lower in energy with B3LYP: enough to spoil a comparison with another code.
+
+ECPs come with the def2 sets from Rb onwards, and work for HF, DFT, MP2 and CC. The SAP guess
+doesn't support them.
+
+:::warning[Frozen core ignores the ECP]
+The automatic frozen-core count is per element and doesn't subtract the electrons the ECP has
+already removed. It happens to be right for iodine, but for SrO in def2-SVP it wants 10 frozen
+orbitals out of 9 occupied. It clamps to 8, so only one orbital is correlated, and (T) comes out
+as exactly zero. With ECPs, set `--ccsd-frozen-core` yourself. MP2 has no such override.
+:::
+
+## GFN2-xTB
+
+`occ scf water.xyz gfn2` works, but [`occ tb`](../cli/tb) is the proper front end: it adds
+solvation, optimisation, frequencies, open-shell options and periodic crystals.
+
+## Cost
+
+Benzene, cc-pVDZ (114 functions), 8 threads, wall time for the whole run. Other jobs were running
+on the machine, so treat the times as rough.
+
+| Method | Energy (Ha) | Time |
+|---|---|---|
+| HF | −230.721940 | 0.4 s |
+| PBE | −231.950760 | 0.6 s |
+| B3LYP | −232.262744 | 0.7 s |
+| r²SCAN | −232.124139 | 0.9 s |
+| ωB97X-V | −232.195628 | 2.2 s |
+| RI-MP2 | −231.505040 | 0.4 s |
+| MP2 (conventional) | −231.505137 | 3.2 s |
+| CCSD | −231.544644 | 16 s |
+| CCSD(T) | −231.580493 | 19 s |
+| RI-CCSD(T) | −231.581045 | 22 s |
+| THC-CCSD(T) | −231.581308 | 15 s |
+
+- RI-MP2 is 0.1 mHa off conventional MP2 and 8× faster.
+- At this size, DF and THC don't speed up CCSD(T). They save memory: the exact backend stores the
+  whole vvvv block. Their errors are 0.55 mHa (DF) and 0.81 mHa (THC) in the total energy.
+- The (T) step took 3.3 s of the 19 s. Most of the time goes on the 14 CCSD iterations.
+- In cc-pVTZ (264 functions): HF 1.6 s, B3LYP 4.8 s, ωB97X-V 7.2 s, RI-MP2 1.4 s.
+
+## Missing or broken in 0.10.0
+
+- No ROHF, no GKS, no double hybrids, no D3, and no MP3/MP4 energies.
+- No gradients for MP2 or CC, so you can't optimise geometries with them.
+- `r2scan-3c` is plain r²SCAN: no gCP, no D4, and no def2-mSVP basis.
+- D4 quietly falls back to PBE parameters for `r2scan`, `m062x`, `wb97x-v` and `wb97m-v`. It does
+  print a warning.
+- XDM uses default parameters for `cam-b3lyp` (the table has `camb3lyp`) and for any functional
+  not in its short list.
+- The automatic frozen core doesn't account for ECPs (see above). MP2's frozen core can't be
+  changed.
+- Correlated densities are closed-shell only.
+- `mp2-d4` prints a D4 energy and then drops it.

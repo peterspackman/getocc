@@ -1,0 +1,414 @@
+---
+sidebar_position: 5
+title: File formats
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water, urea } from '../cli/_inputs';
+
+export const waterGjf = `%nproc=4
+# hf/3-21g
+
+water
+
+0 1
+O   -0.7021961  -0.0560603   0.0099423
+H   -1.0221932   0.8467758  -0.0114887
+H    0.2575211   0.0421215   0.0052190
+
+`;
+
+export const waterQcschema = `{
+  "schema_name": "qcschema_input",
+  "driver": "energy",
+  "model": {"method": "hf", "basis": "3-21g"},
+  "molecule": {
+    "symbols": ["O", "H", "H"],
+    "geometry": [-1.32695832, -0.10593861, 0.01878822,
+                 -1.93166520,  1.60017435, -0.02171050,
+                  0.48664435,  0.07959810,  0.00986248]
+  }
+}`;
+
+export const ureaRes = `TITL urea
+CELL 0.71073 5.582 5.582 4.686 90 90 90
+LATT -1
+SYMM -y,x,-z
+SYMM -x,-y,z
+SYMM y,-x,-z
+SYMM 1/2-x,1/2+y,-z
+SYMM 1/2+y,1/2+x,z
+SYMM 1/2+x,1/2-y,-z
+SYMM 1/2-y,1/2-x,z
+SFAC C H N O
+UNIT 2 8 4 2
+FVAR 1.0
+C1 1 0.00000 0.50000 0.32720 10.25 0.02
+O1 4 0.00000 0.50000 0.59660 10.25 0.02
+N1 3 0.14550 0.64550 0.18000 10.5 0.02
+H1 2 0.26900 0.76900 0.27900 10.5 -1.2
+H2 2 0.14200 0.64200 -0.02800 10.5 -1.2
+HKLF 4
+END
+`;
+
+export const ureaDuplicate = urea + `
+H1B H 0.73100 0.23100 0.27900`;
+
+export const waterToml = `[scf]
+geometry_filename = "water.xyz"
+method = "hf"
+basis = "3-21g"
+output = ["molden"]
+`;
+
+# File formats
+
+Everything occ 0.10.0 reads and writes, which subcommands use it, and the traps.
+
+occ picks a format from the **file extension**, never from the contents. Extensions are
+case-sensitive (`water.XYZ` is an "unknown file type"), except for wavefunction files, where
+`.FCHK` works too.
+
+## At a glance
+
+| Extension | What | Units | Read by | Written by |
+|---|---|---|---|---|
+| `.xyz` | molecule | Å | `scf`, `tb`, `cube`, `isosurface`, `describe`, `view`, `cosmo-rs` | `scf`/`tb` `--opt` (`_opt.xyz`, `_trj.xyz`), `dma --write-oriented-xyz`, `dimers --xyz` |
+| `.gjf`, `.com` | Gaussian input | Å | `scf` | |
+| `.json` | QCSchema input | **bohr** | `scf` | |
+| `.gen` | DFTB+ geometry | Å or fractional | `tb`, `view`, and the crystal commands marked below | |
+| `.cif` | crystal | fractional, cell in Å | every crystal command | `elat --normalize-hbonds` (`_norm.cif`), `ropt` (`_opt.cif`) |
+| `.res`, `.ins` | SHELX crystal | fractional, cell in Å | `describe`, `view`, `compack`, `cg`, `embed`, `surface_cuts` | |
+| `.owf.json` (+ `.cbor`, `.msgpack`, `.bson`, `.ubjson`) | occ wavefunction | bohr | `dma`, `cube`, `isosurface`, `pair` | `scf`, `tb` |
+| `.fchk`, `.fch` | Gaussian formatted checkpoint | bohr | same as above | `scf`, `tb` with `-o fchk` |
+| `.molden`, `.molden.input` | Molden | bohr or Å (file says) | same as above | `scf`, `tb` with `-o molden` |
+| `.cube` | Gaussian cube | bohr, a.u. values | | `cube` |
+| `.ggrid`, `.pgrid` | CrystalExplorer grids | | | `cube` |
+| `.ply` | triangle mesh | Å | | `isosurface`, `cg` |
+| `.gmf` | GDIS morphology | | | `cg` |
+| `.punch`, `.mols` | GDMA punch, neighcrys axes | punch: Å, a.u. multipoles | | `dma` |
+| `*_results.json`, `--json` | results | kJ/mol, Å | | `elat`, `cg`, `dma`, `describe`, `dimers`, `pair`, ... |
+| `.toml`, `.ini` | options | | `--config` (all) | |
+
+## Molecules
+
+### XYZ
+
+Standard XYZ: atom count, a comment line, then `symbol x y z` in Å.
+
+- **Only the first frame is read.** A trajectory file gives you its first geometry, silently.
+- **The comment line is ignored.** Charge and multiplicity go on the command line.
+- **Symbols must start with a capital.** `O1` and `H12` labels are fine (the trailing digits are
+  dropped), but `o`, `h` or atomic numbers like `8` become element 0, and `occ scf` dies with
+  `element 0 not found in basis`.
+- If the count says 4 and there are 3 atoms, you get 3 atoms and no complaint.
+
+### Gaussian input (`.gjf`, `.com`)
+
+Only `occ scf` reads these. occ takes:
+
+| From | What |
+|---|---|
+| the first line starting with `#` | `method/basis`, e.g. `# b3lyp/def2-svp opt` gives `b3lyp` and `def2-svp`. Everything else on the route line is ignored. |
+| the line after the title | charge and multiplicity |
+| the atom block | `symbol x y z`, in Å, until the first blank line |
+
+`%` link-0 lines are skipped. Z-matrices, multi-line routes, `Units=Bohr` and anything after the
+geometry (basis sets, `--Link1--`) aren't supported. The parser assumes the exact layout: route,
+blank, title, blank, charge/multiplicity.
+
+**The file wins.** Method, basis, charge and multiplicity on the command line are overwritten by
+the file's. Here the command asks for B3LYP/def2-SVP, and you get HF/3-21G:
+
+<InteractiveCommand
+  id="formats-gjf"
+  command="occ scf water_g.gjf b3lyp def2-svp"
+  inputFiles={{ 'water_g.gjf': waterGjf }}
+  expectedOutputs={['water_g.owf.json']}
+/>
+
+### QCSchema (`.json`)
+
+`occ scf` reads a [QCSchema](https://molssi-qc-schema.readthedocs.io) input. The fields used:
+
+| Key | Required | Notes |
+|---|---|---|
+| `molecule.symbols` | yes | |
+| `molecule.geometry` | yes | flat list, **bohr**, as the schema says |
+| `molecule.molecular_charge`, `molecule.molecular_multiplicity` | no | default 0 and 1 |
+| `model.method`, `model.basis` | yes | |
+| `driver` | yes | `energy`, `gradient`, `opt`/`optimization`, ... |
+| `name` | no | |
+
+As with Gaussian input, the file wins over `-c`, `--multiplicity`, method and basis on the
+command line. An explicit `--driver` is the one exception: it beats the file's `driver`.
+
+<InteractiveCommand
+  id="formats-qcschema"
+  command="occ scf water_qc.json"
+  inputFiles={{ 'water_qc.json': waterQcschema }}
+  expectedOutputs={['water_qc.owf.json']}
+/>
+
+Same geometry as `water.xyz`, so the same energy as `occ scf water.xyz hf 3-21g`
+(−75.585254 Ha).
+
+:::warning[Two kinds of `.json`]
+`occ scf` treats every `.json` as QCSchema, and everything else treats `.json` as an occ
+wavefunction. Pass `water.owf.json` to `scf` and it fails with `key 'driver' not found`; pass a
+QCSchema file to `dma` and it fails with `key 'electrons' not found`.
+:::
+
+### DFTB+ `.gen`
+
+`occ tb`, `occ view` and the crystal commands that use the general loader (below) read DFTB+ gen
+files:
+
+```text title="nacl.gen"
+2 F
+Na Cl
+1 1 0.0 0.0 0.0
+2 2 0.5 0.5 0.5
+0.0 0.0 0.0
+0.0 2.82 2.82
+2.82 0.0 2.82
+2.82 2.82 0.0
+```
+
+| Type letter | Meaning |
+|---|---|
+| `C` | cluster: Cartesian Å, no cell, a molecule |
+| `S` | supercell: Cartesian Å, then origin and three lattice vectors (Å) |
+| `F` | fractional coordinates, then origin and lattice vectors |
+
+Periodic gen files become P1 crystals. `#` comment lines aren't allowed: the first line must be
+the atom count.
+
+## Crystals
+
+Who reads what:
+
+| Reader | Formats | Commands |
+|---|---|---|
+| CIF only, first data block | `.cif` | `elat`, `dimers`, `ropt`, `isosurface`, `elastic --crystal` |
+| general loader, first block | `.cif`, `.res`/`.ins`, `.gen` | `cg`, `embed`, `surface_cuts`, `cube` (crystal input or `--crystal`) |
+| `tb` | `.cif`, `.gen` | `tb` (no SHELX) |
+| every block | `.cif` (all blocks), `.res`/`.ins` | `describe`, `view`, `compack` |
+
+So a multi-block CIF works with `describe` (one record per block), but `elat` quietly uses the
+first block. `ropt` also takes an occ structure JSON (see [`occ dma`](../cli/dma#force-field-input-for-ropt)).
+
+### CIF
+
+What occ reads from each block:
+
+| Item | Notes |
+|---|---|
+| `_cell_length_*`, `_cell_angle_*` | required |
+| `_atom_site_label`, `_atom_site_type_symbol`, `_atom_site_fract_{x,y,z}` | fractional only, no `_atom_site_Cartn_*` |
+| `_atom_site_occupancy` | stored, but see disorder below |
+| `_atom_site_U_iso_or_equiv`, `_atom_site_B_iso_or_equiv` | B is converted to U = B/8π² |
+| `_atom_site_aniso_U_*` | full anisotropic ADPs |
+| `_symmetry_*` and `_space_group_*` | both old and new spellings |
+
+**Element.** Taken from `_atom_site_type_symbol` (case-insensitive, charges like `O2-` fine, D and
+T become H). Without a type symbol it comes from the label, matched as written, so `HO1` is
+hydrogen, not holmium.
+
+**Space group.** occ uses the first of these that works, in order: Hall symbol, the listed
+symmetry operations, Hermann–Mauguin name, IT number. Names go last because about twenty groups
+have two origin choices and a bare name doesn't say which. ICSD-style suffixes (`F d -3 m Z`,
+`R -3 H`) are understood. If the listed operations form a group in a setting with no table entry,
+occ uses them as given and warns. If nothing works it warns and falls back to P1.
+
+**Placeholders.** `?` and `.` in numeric fields are treated as missing, not as zero or NaN.
+
+### Disorder isn't modelled
+
+Two things to know:
+
+1. **Partial occupancies are ignored when building molecules.** Every site is used as a full atom.
+   A half-occupied extra H on urea doesn't trigger any warning, and `elat -m gfn2` returns
+   −1184 kJ/mol instead of −135.
+2. **Coincident sites are dropped.** After applying the symmetry operations, occ merges atoms
+   closer than 0.05 Å. Images of the *same* site landing on each other (a special position) are
+   merged silently. Images of *different* sites landing on each other means disorder, or a CIF
+   that lists symmetry copies as separate sites. One is discarded and you get:
+
+```text
+8 atom(s) share a site with an atom from a different asymmetric unit site and have been
+discarded: this structure looks disordered, and disorder is not modelled. ...
+```
+
+Here urea lists one extra hydrogen, `H1B`, which is just H1 under `-x,-y,z`. Each of its 8
+images lands on an H1 image:
+
+<InteractiveCommand
+  id="formats-duplicate"
+  command="occ describe urea_dup.cif --descriptor rinse"
+  inputFiles={{ 'urea_dup.cif': ureaDuplicate }}
+/>
+
+The unit cell still ends up with the right 16 atoms. When the duplicate is the same element,
+like here, the warning is harmless: the lattice energy is unchanged (−134.9 kJ/mol with
+`-m gfn2`). When two different elements share a site, one of them is lost. Either way, the
+clean fix is to keep only the asymmetric unit in the CIF.
+
+### SHELX (`.res`, `.ins`)
+
+occ reads `TITL`, `CELL`, `LATT`, `SYMM`, `SFAC`, `FVAR`, `PART` and atom lines, and skips other
+instructions. Coded parameters are decoded the way ShelXL does it:
+
+| Written | Means |
+|---|---|
+| `10.5` | fixed at 0.5 |
+| `21.0` | 1.0 × free variable 2 |
+| `-21.0` | 1.0 × (free variable 2 − 1) |
+| U = `-1.2` | riding: 1.2 × U<sub>eq</sub> of the previous non-riding atom |
+
+Elements come from the `SFAC` index. `x y z sof U` is isotropic; `x y z sof U11 U22 U33 U23 U13 U12`
+is anisotropic. `PART n occ` sets the occupancy of the atoms that follow, but both parts are kept
+(see disorder above). An `.res` and `.cif` of the same structure give the same RINSE hash once
+the ADPs are taken out of the picture:
+
+<InteractiveCommand
+  id="formats-shelx"
+  command="occ describe urea.cif urea.res --descriptor rinse --fixed-uiso 0.02"
+  inputFiles={{ 'urea.cif': urea, 'urea.res': ureaRes }}
+/>
+
+Without `--fixed-uiso` the hashes differ, because the `.res` has U values and the CIF has none.
+
+## Wavefunctions
+
+`occ scf` and `occ tb` write `<stem>.owf.json` by default. `-o` picks formats instead (it
+replaces the default, it doesn't add to it):
+
+<InteractiveCommand
+  id="formats-write"
+  command="occ scf water.xyz b3lyp def2-svp --spherical -o json fchk molden"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json', 'water.owf.fchk', 'water.owf.molden']}
+/>
+
+The stem is the input name minus its extension, so `water.xyz` and `water.gjf` both write
+`water.owf.json`, and so does `occ tb water.xyz`. The last one run wins. With a solvent the name
+becomes `water.solvated.owf.json`. An unknown format (`-o xyz`) logs a warning and is skipped.
+
+Every reader takes all three. Run the block above first, then read the Molden file back:
+
+<InteractiveCommand
+  id="formats-read-molden"
+  command="occ dma water.owf.molden --max-rank=2 --no-punch"
+/>
+
+or the fchk:
+
+<InteractiveCommand
+  id="formats-read-fchk"
+  command="occ cube water.owf.fchk density -n 40 -o density.cube"
+  expectedOutputs={['density.cube']}
+/>
+
+For an SCF wavefunction the three are interchangeable: DMA charges from `.owf.json`, `.fchk` and
+`.molden` agree to every printed digit, for B3LYP and for an MP2 `--density` wavefunction
+(natural orbitals with fractional occupations).
+
+### What each one keeps
+
+| | `.owf.json` | `.fchk` | `.molden` |
+|---|---|---|---|
+| Size (water, B3LYP/def2-SVP) | 81 KB (CBOR/msgpack: 25 KB) | 20 KB | 20 KB |
+| Basis, MOs, occupations | ✓ | ✓ | ✓ |
+| Density matrix | ✓ | ✓ | from MOs + occupations |
+| Restricted / unrestricted | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ (ROHF read as UHF) |
+| GHF | ✓ | can't write | can't write |
+| ECPs | ✓ | ✓ | **no**: warns on write, core is lost |
+| Total energy | ✓ | ✓ | |
+| Energy components, method name | ✓ | | |
+| MP2/CC correlation energies | ✓ | | |
+| One-electron matrices (T, V) | ✓ | | |
+| XDM parameters | ✓ | | |
+| GFN2-xTB charges and CAMM | ✓ | | |
+
+Inside `.owf.json`: `atoms` (Z and position in bohr), `orbital basis` (shells, ECP shells),
+`molecular orbitals` (coefficients, energies, occupations, density), `energy`, `method`,
+`converged`, and the optional `correlation`, `xdm parameters` and `xtb` blocks. The binary
+variants (`-o cbor`, `msgpack`, `bson`, `ubjson`) hold exactly the same data, a third of the
+size, and are read back by extension.
+
+:::warning[GFN2-xTB: use `.owf.json`]
+`occ tb -o fchk molden` writes files, but they drop the core electrons and the CAMM multipoles.
+Read back, the oxygen in water gets a DMA charge of +1.63 instead of −0.37, and the ESP is
+wrong. Only `.owf.json` round-trips a GFN2 wavefunction.
+:::
+
+### Files from other programs
+
+| Source | Status |
+|---|---|
+| Gaussian `.fchk` | Cartesian and spherical, restricted and unrestricted, ECPs. A natural-orbital fchk uses its stored density. Spin-orbit ECP terms are ignored, with a warning. |
+| PySCF `.molden` | tested (RHF, ROHF, UHF; Cartesian, spherical and mixed `[5D10F]`) |
+| ORCA `.molden.input` | recognised by `orca_2mkl` in the title, and ORCA's sign convention for f, g and h functions fixed up |
+| other Molden | `[5D]`, `[5D7F]`, `[5D10F]`, `[7F]`, `[9G]` flags and their lower-case forms; `[Atoms] AU` or `Angs`; `sp` shells. `[STO]` (Slater) files are rejected. |
+| ORCA JSON | the library reads it, but the CLI doesn't: `occ dma orca.json` fails with `key 'electrons' not found` |
+
+Watch out for the `.input` extension: any `*.input` file is read as Molden.
+
+## Grids, surfaces and meshes
+
+| Format | Written by | Notes |
+|---|---|---|
+| `.cube` | `occ cube` (default) | Gaussian cube, bohr. Values to 6 decimals, so anything below 5 × 10⁻⁷ prints as zero. |
+| `.ggrid` | `occ cube --format ggrid` | CrystalExplorer binary grid |
+| `.pgrid` | `occ cube --format pgrid`, crystal voids | periodic: no repeated end point on each axis |
+| points `.txt` | `occ cube --points` | in: count, then `x y z` in bohr; out: `x y z value` |
+| `.ply` | `occ isosurface`, `occ cg` | binary by default, `--ascii` for text. Vertices in Å. |
+| `.gmf` | `occ cg` | GDIS morphology, the same Wulff shapes as the `.ply` |
+
+`occ isosurface` writes `surface.ply` by default (`-o` takes a template, `{}` is replaced by the
+index). Besides positions and normals, each vertex carries per-vertex properties such as `di`,
+`di_norm`, `shape_index`, `curvedness` and the curvatures, listed in the PLY header. The
+surface parameters (kind, isovalue, separation) go in a `comment metajson` header line.
+
+See [`occ cube`](../cli/cube#output-formats) for grid options.
+
+## Results files
+
+| File | Written by | Holds |
+|---|---|---|
+| `<stem>_elat_results.json` (or `--json`) | `elat` | the crystal, every pair (label, symop, energies by component in kJ/mol). Not the lattice energy itself. See [`elat`](../cli/elat#output). |
+| `<stem>_<solvent>_cg_results.json` | `cg` | per-contact energies, totals, surfaces, morphology. See [`cg`](../cli/cg#output). |
+| `<stem>_freq.json` | `scf`/`tb --freq` | frequencies (cm⁻¹ and Hartree), normal modes, Hessian (Hartree/bohr²) and mass-weighted Hessian |
+| `--json` | `dma` | settings, sites (position in Å, multipoles in a.u., same order as the punch file), total, frame transform |
+| `dma.punch` | `dma` | GDMA punch file, `Units angstrom` |
+| `--write-csp-input` | `dma` | occ structure JSON for `ropt`: molecules, multipoles, Buckingham pairs |
+| `--json`, `--jsonl` | `describe` | RINSE records, one per structure (each CIF block). JSONL is a header line then one record per line. Failed blocks are records with an `error`. |
+| `_cg.txt`, `_net.txt` | `cg` | CrystalGrower input; net energies in **kcal/mol** |
+| `_kmcpp.json` | `cg`/`embed --write-kmcpp` | input for kinetic Monte Carlo |
+
+## Options from a file
+
+`--config` reads options from TOML or ini. Keys are the long option names (or the positional
+names, like `geometry_filename`), grouped under the subcommand. Global options like `threads`
+go at the top.
+
+<InteractiveCommand
+  id="formats-config"
+  command="occ --config water.toml scf"
+  inputFiles={{ 'water.toml': waterToml, 'water.xyz': water }}
+  expectedOutputs={['water.owf.molden']}
+/>
+
+Anything also given on the command line wins over the file: `occ --config water.toml scf --basis
+sto-3g` runs STO-3G. The ini form is the same without the quotes (`basis = 3-21g`).
+
+## Known problems in 0.10.0
+
+- `occ scf urea.cif` reads the CIF, then runs a calculation with zero atoms and segfaults. Use
+  `occ tb` or the crystal commands for crystals.
+- `.gjf`/`.json` settings silently override the command line (see above). Not a bug, but it
+  catches people.
+- `occ tb`, `occ elat`, `occ dimers` and `occ ropt` don't take SHELX files; convert to CIF.
+- Partial occupancies are used as full atoms, with no warning.

@@ -20,6 +20,18 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: ['cli/overview', 'cli/scf', 'cli/tb', 'cli/dma', 'cli/cube', 'cli/elat', 'cli/cg'],
     },
+    {
+      type: 'category',
+      label: 'Features',
+      collapsed: false,
+      items: [
+        'features/methods',
+        'features/geometry',
+        'features/performance',
+        'features/solvation',
+        'features/file-formats',
+      ],
+    },
     'references',
   ],
 };

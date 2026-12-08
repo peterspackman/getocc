@@ -1,0 +1,319 @@
+---
+sidebar_position: 2
+title: Geometry optimisation and frequencies
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { water } from '../cli/_inputs';
+
+export const hcnTs = `3
+HCN/HNC transition state guess
+C    0.000000   0.000000   0.000000
+N    1.180000   0.000000   0.000000
+H    0.600000   1.050000   0.000000`;
+
+# Geometry optimisation and frequencies
+
+occ 0.10.0 can minimise a molecule, find a transition state, run a nudged elastic band and
+compute harmonic frequencies. It all hangs off `occ scf --driver` (HF, DFT, GFN2) and
+`occ tb --opt/--freq` (GFN2). Option tables live on the CLI pages:
+[occ scf drivers](../cli/scf#drivers-optimise-ts-neb-gradient) and
+[occ tb molecules](../cli/tb#molecules). This page covers how it works and where it breaks.
+
+Timings below are native, 8 threads, on an Apple-silicon laptop.
+
+## What has gradients
+
+Everything here needs an analytic nuclear gradient. Without one, `opt`, `ts` and `neb` stop
+with an error.
+
+| Method | Gradient (`opt`, `ts`, `neb`) | Hessian for `--freq` |
+|---|---|---|
+| RHF, UHF | ✓ | analytic (CPHF) |
+| GHF (`ghf ...`) | only with `--ri none` | finite differences |
+| LDA, GGA, hybrids, range-separated hybrids (R and U) | ✓ | analytic (CPKS) |
+| meta-GGA, restricted (e.g. `r2scan`) | ✓ | analytic |
+| meta-GGA, unrestricted | ✓ | finite differences |
+| VV10 functionals (e.g. `wb97m-v`) | ✓ | finite differences |
+| `-d4`, `-xdm` dispersion | ✓ | **fails**, see below |
+| SMD solvent (`-s`) | ✓ | analytic |
+| GFN2-xTB (`scf ... gfn2` or `occ tb`) | ✓ | finite differences of gradients |
+| MP2, CCSD, CCSD(T) | ✗ (`Not implemented: MP2 gradients ...`) | ✗ |
+| GKS (general-spin DFT) | ✗ | ✗ |
+
+"Finite differences" means central differences of the analytic gradient, 0.005 bohr steps,
+6N gradients. `--hessian-method analytic|fd` forces one or the other. `auto` (the default)
+logs why it fell back:
+
+```text
+Analytic Hessian not available (VV10 nonlocal correlation is not supported); using finite differences
+```
+
+Analytic is about 10× faster and gives the same numbers. Glycine, frequencies at a fixed
+geometry:
+
+| | Analytic Hessian | FD Hessian | Largest difference |
+|---|---|---|---|
+| HF/3-21G | 1.3 s | 18.0 s | 0.14 cm⁻¹ |
+| B3LYP/def2-SVP | 6.5 s | 62.6 s | 0.22 cm⁻¹ |
+
+## Minimisation
+
+```bash
+occ scf water.xyz b3lyp def2-svp --driver=opt --freq --project-tr-rot
+```
+
+<InteractiveCommand
+  id="geom-opt-freq"
+  command="occ scf water.xyz hf 3-21g --driver=opt --freq --project-tr-rot"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water_opt.xyz', 'water_trj.xyz', 'water_freq.json']}
+/>
+
+That's 0.3 s natively, 5 steps. B3LYP/def2-SVP takes about 1 s.
+
+**Coordinates.** The default (`--optimizer tric`) is a trust-region Newton step in TRIC
+(translation-rotation internal coordinates), modelled on geomeTRIC. The starting Hessian is a
+Lindh model Hessian, updated by BFGS. Steps are capped by a trust radius on the RMS atomic
+displacement: 0.1 Å to start, between 10⁻⁴ and 0.3 Å after that. A step that raises the
+energy when the model predicted a drop gets rejected and the trust radius halves. If a step
+can't be back-transformed to Cartesians, the coordinates are rebuilt.
+
+`--optimizer cartesian` is the same algorithm in plain Cartesians. `--optimizer lbfgs` is
+L-BFGS (20 pairs, at most 0.3 bohr per atom per step, model Hessian as the starting guess).
+On glycine at HF/3-21G:
+
+| `--optimizer` | Steps | Time |
+|---|---|---|
+| `tric` | 13 | 3.3 s |
+| `lbfgs` | 18 | 4.8 s |
+| `cartesian` | 36 | 7.0 s |
+
+All three land within 10⁻⁷ Ha of each other. Stick with `tric`.
+
+**Convergence.** All four criteria must pass. They're per atom, in Cartesians: the norm of each
+atom's gradient, and each atom's displacement in the proposed step (after aligning out rigid
+rotation). The defaults are ORCA's NormalOpt values:
+
+| Option | Default |
+|---|---|
+| `--opt-gradient-max` | 3 × 10⁻⁴ Ha/bohr |
+| `--opt-gradient-rms` | 1 × 10⁻⁴ Ha/bohr |
+| `--opt-step-max` | 4 × 10⁻³ bohr |
+| `--opt-step-rms` | 2 × 10⁻³ bohr |
+| `--opt-energy-change` | 5 × 10⁻⁶ Ha, only with `--opt-use-energy` |
+| `--opt-max-iterations` | 100 |
+
+The `--help` text says these are internal-coordinate thresholds. The code checks them per atom
+in Cartesians, as above. Each step prints the check:
+
+```text
+Step  1 convergence check (per atom):
+  RMS gradient    3.72911e-03 (threshold: 1.00e-04) ✗
+  Max gradient    4.82522e-03 (threshold: 3.00e-04) ✗
+  RMS step        1.26698e-02 (threshold: 2.00e-03) ✗
+  Max step        1.39091e-02 (threshold: 4.00e-03) ✗
+```
+
+Running out of iterations is a warning (`Optimization did not converge after N steps`), not an
+error. The exit code is still 0, so check the log in scripts.
+
+**Integrals during the run.** Early steps use looser gradient integral screening (10⁻⁸),
+tightened to 10⁻¹⁰ once the energy change drops below 10⁻³ Ha. Exact exchange follows the
+usual [density fitting / COSX policy](../cli/scf#speed). With COSX, far-from-converged steps run
+on the coarse grid and the rest on GRIDX3, so the final gradient matches the energy.
+
+**Output.**
+
+| File | Contents |
+|---|---|
+| `<stem>_opt.xyz` | final geometry; the comment line has the energy |
+| `<stem>_trj.xyz` | every step, `Step N Energy=...` in each comment |
+| `<stem>.owf.json` | wavefunction at the final geometry (from `occ tb`: `<stem>_opt.owf.json`) |
+| `occ_step_log.txt` | per-step geometry and gradient, with `--opt-step-log` |
+| `opt_step_NNN.owf.json` | a wavefunction per step, with `--opt-write-wavefunctions` |
+
+The last two have fixed names and land in the working directory, so two runs in one directory
+overwrite each other.
+
+## Frequencies
+
+`--freq` runs once the optimisation stops (converged or not). You get `<stem>_hess.json` (the Cartesian
+Hessian, Ha/bohr²) and `<stem>_freq.json`. The log prints all 3N modes:
+
+```text
+  Mode    Freq (cm⁻¹)     Freq (meV)
+----------------------------------------
+     1          -0.00          -0.00
+   ...
+     6           0.00           0.00
+     7        1799.26         223.08
+     8        3811.53         472.57
+     9        3945.03         489.12
+Found 6 low-frequency modes (< 50 cm⁻¹), 6 expected for a non-linear molecule
+```
+
+**Project out rotations.** `occ scf` doesn't project translations and rotations by default
+(`occ tb` does). Without `--project-tr-rot`, residual gradient and DFT grid noise turn the six
+zero modes into a spread of small real and imaginary ones. For water after optimisation:
+
+| | Lowest "rotation" without projection |
+|---|---|
+| HF/3-21G | 0 to 32 cm⁻¹ |
+| B3LYP/def2-SVP | −32 to 53 cm⁻¹ |
+| ωB97X/def2-SVP | −71 to 59 cm⁻¹, flagged as `Found 1 imaginary frequencies` |
+
+With `--project-tr-rot` all six are 0.00 and the real modes don't move. Use it for DFT.
+Solvent (`-s`) turns it on automatically.
+
+**Checks.** Anything below −50 cm⁻¹ counts as imaginary and you get a warning. Otherwise occ
+counts modes under 50 cm⁻¹ and compares with what it expects: 5 for a linear molecule, 6
+otherwise, 3 for an atom. Linearity comes from the geometry (smallest principal moment below
+10⁻³ of the largest). More soft modes than that means a very flat surface. Fewer means
+rotations have mixed with soft vibrations.
+
+**No thermochemistry.** occ 0.10.0 prints frequencies only. There's no ZPE, enthalpy,
+entropy or free energy, and no IR intensities. Take `<stem>_freq.json` to your own script if you
+need them.
+
+**`<stem>_freq.json`.** Both `occ scf` and `occ tb` write the same layout:
+
+| Key | |
+|---|---|
+| `frequencies_cm`, `frequencies_hartree` | all 3N, in Hessian eigenvalue order (negative = imaginary) |
+| `sorted_frequencies_cm`, `lowest_freq_cm`, `highest_freq_cm` | |
+| `normal_modes` | 3N × 3N |
+| `hessian`, `mass_weighted_hessian` | 3N × 3N |
+| `n_atoms`, `n_modes`, `method`, `step_size_bohr`, `projected_tr_rot` | |
+
+`occ scf` also adds `basis` and `acoustic_sum_rule`.
+
+:::warning[`--freq` needs `--driver opt`]
+On a single point (`--driver energy`) or `--driver grad`, `--freq` is silently ignored: no
+Hessian, no files. To get frequencies at the input geometry, stop the optimiser before it
+moves:
+
+```bash
+occ scf water.xyz hf 3-21g --driver=opt --opt-max-iterations=0 --freq --project-tr-rot
+```
+
+It warns `Optimization did not converge after 0 steps`, then does the frequencies. The input
+geometry is used as given. `occ tb --freq` without `--opt` does this directly.
+:::
+
+:::warning[Dispersion breaks frequencies]
+With a `-d4` or `-xdm` method the optimisation works, then the Hessian fails:
+
+```text
+Failed to compute vibrational frequencies: Unknown functional name b3lyp-d4
+```
+
+With `--driver opt --freq` it's logged and the run exits 0 without `_freq.json` (seen with
+`b3lyp-d4` and `b86bpbe-xdm`). `b3lyp-d4` with `--driver ts`, which needs a Hessian up front,
+aborts. `--hessian-method fd` doesn't help.
+:::
+
+## Transition states
+
+```bash
+occ scf guess.xyz hf 3-21g --driver=ts
+```
+
+`ts` starts from a guess near the saddle point. It computes a real Hessian first (analytic
+where the table above allows, otherwise FD), so the first step costs a frequency calculation.
+Then it takes restricted-step partitioned RFO steps (Bofill 2003, cited in the source):
+uphill along one mode, downhill along the rest. The Hessian is updated with Bofill's
+SR1/PSB mix. Trust radius starts at 0.05 Å, capped at 0.15 Å.
+
+The mode to climb is the lowest internal mode by default. `--ts-mode N` picks another,
+counting from 0. After the first step it follows whichever mode overlaps most with the previous
+one. `--optimizer lbfgs` can't do saddle points and errors out.
+
+Frequencies always run at the end, with the same output files as `opt --freq`. HCN ⇌ HNC
+from a rough bridged guess:
+
+<InteractiveCommand
+  id="geom-ts-hcn"
+  command="occ scf hcn_ts.xyz hf 3-21g --driver=ts"
+  inputFiles={{ 'hcn_ts.xyz': hcnTs }}
+  expectedOutputs={['hcn_ts_opt.xyz', 'hcn_ts_freq.json']}
+/>
+
+8 steps, under 1 s natively. The end of the log:
+
+```text
+Found 1 imaginary frequencies
+This may indicate the structure is not a minimum on the potential energy surface
+First-order saddle point: one imaginary mode, 1215.7i cm-1
+```
+
+Ignore the middle line for a TS; it's the generic minimum check. The last line is the one that
+matters. If you get two or more imaginary modes, or none, it says so with a warning.
+
+At HF/3-21G the TS sits 283.7 kJ/mol above HCN and HNC is 37.7 kJ/mol above HCN (energies
+from `--driver=opt` on the two linear isomers).
+
+There's no IRC to confirm which minima the TS connects. Displace along the imaginary mode in
+`_freq.json` and optimise both ways, or use NEB.
+
+## Nudged elastic band
+
+```bash
+occ scf hcn.xyz hf 3-21g --driver=neb --product hnc.xyz --neb-images 5 --neb-ts
+```
+
+The input file is the reactant and `--product` the product, as xyz with the same atoms in the
+same order. That's two endpoints; there's no way to pass a starting path. occ interpolates
+the images by IDPP (Smidstrup et al. 2014, cited in the source), then relaxes the band in
+Cartesians with L-BFGS.
+
+| Option | Default |
+|---|---|
+| `--neb-images` | 8 (between the endpoints) |
+| `--neb-spring` | 0.01 Ha/bohr², stiffening to 0.1 at the highest image (energy-weighted) |
+| `--neb-force-max` | 5 × 10⁻³ Ha/bohr, on non-climbing images |
+| `--neb-climbing-force-max` | 1 × 10⁻³ Ha/bohr, on the climbing image |
+| `--neb-max-iterations` | 300 |
+| `--neb-no-climbing` | climbing image is on by default |
+
+The highest image becomes a climbing image once the largest NEB force drops below 2 × 10⁻²
+Ha/bohr. `--neb-ts` loosens the band thresholds to at least 2 × 10⁻³ (climbing) and 2 × 10⁻²
+(the rest), then runs a `ts` search from the highest image, using
+the band tangent as the mode to follow.
+
+It writes `<stem>_neb.xyz` (all images, `image N Energy=...` per frame) and prints the profile:
+
+```text
+Energy profile (kJ/mol from the reactant):
+    0      0.000 Angstrom        0.000
+    1      0.471 Angstrom      139.284
+    2      0.769 Angstrom      244.610
+    3      1.259 Angstrom      282.345  <- highest
+    4      1.792 Angstrom      239.699
+    5      2.157 Angstrom      142.983
+    6      2.722 Angstrom       37.177
+```
+
+With `--neb-ts` you also get the `ts` outputs (`<stem>_ts_opt.xyz`, `<stem>_ts_freq.json`, ...)
+and `<stem>.owf.json` at the TS. The run above took 23 band iterations plus 2 TS steps, 4.9 s,
+and found the same 1215.7i cm⁻¹ saddle point as the direct `ts` search.
+
+The endpoints aren't optimised for you. If they aren't minima occ warns
+(`NEB: the reactant is not a minimum ...`) and carries on.
+
+:::warning[Collinear endpoints]
+With exactly linear HCN and HNC as endpoints, the interpolated path stays on the axis and drives
+H straight through C and N. The band ran all 300 iterations (2 minutes), finished with a
+"barrier" of 15.4 Ha, and still exited 0. Nudging H 0.1 Å off the axis in both endpoints
+fixed it. If the reaction must break a symmetry, break it in the endpoints.
+:::
+
+## Not in 0.10.0
+
+- Thermochemistry, IR/Raman intensities, IRC.
+- Constraints, frozen atoms or relaxed scans: there are no options for them.
+- Periodic (crystal) optimisation: `occ tb urea.cif --opt` runs a single point.
+- Gradients for MP2 or coupled cluster.
+- `--freq` without `--driver opt`, and frequencies with `-d4`/`-xdm` (see the warnings above).
+- GHF optimisation with the default `--ri auto`:
+  `RI-J gradient: general spinorbitals not supported`. Pass `--ri none`.
