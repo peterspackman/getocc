@@ -7,42 +7,196 @@ import GlobalHelp from './_help/occ.md';
 
 # The `occ` command line
 
-Everything goes through one binary: `occ <subcommand> [options]`. Run `occ <subcommand> --help`
-to see the full option list for any of them.
+Everything goes through one binary: `occ <subcommand> [options]`. Below is each subcommand with a
+few typical runs. `occ <subcommand> --help` gives the full option list.
+
+The examples use `water.xyz` and a urea crystal, `urea.cif`, the same files as in the
+[tutorials](../basic-scf-calculations.mdx).
 
 ## Molecules
 
-| Command | What it does |
-|---|---|
-| [`scf`](./scf) | HF, DFT and post-HF (MP2, CCSD(T)) on a molecule, plus geometry optimisation, transition states, NEB, frequencies, implicit solvent. Writes a wavefunction. |
-| `tb` | GFN2-xTB tight binding. Single points on molecules or periodic crystals (with a lattice energy for the latter). Molecules also get open-shell, solvent, optimisation and frequencies. |
-| `dma` | Distributed multipoles from a wavefunction, along with partial charges (Mulliken, Löwdin, CHELPG, Hirshfeld, EEQ, xTB) and Mayer bond orders. Also available as `occ population`. |
-| `cube` | Evaluates properties (density, ESP, orbitals, …) on a grid or a list of points. Writes cube files. |
-| `isosurface` | Builds surface meshes (Hirshfeld, promolecule, density, ESP, orbitals, crystal voids), with properties like d<sub>norm</sub> and shape index mapped onto them. Writes PLY files. |
-| `cosmo-rs` | Solvation free energy of a solute in a solvent with openCOSMO-RS. |
-| `view` | Draws a molecule or crystal right in the terminal. |
+### [`scf`](./scf)
+
+HF, DFT, MP2 and CCSD(T), plus optimisation, transition states, NEB and frequencies. Writes a
+wavefunction (`water.owf.json`) for the commands further down to read.
+
+```bash
+occ scf water.xyz b3lyp def2-svp --spherical          # single point
+occ scf water.xyz b3lyp def2-svp --driver=opt --freq  # optimise, then frequencies
+occ scf water.xyz b3lyp def2-svp -s water             # SMD solvation free energy
+```
+
+### `tb`
+
+GFN2-xTB tight binding, for molecules and periodic crystals.
+
+```bash
+occ tb water.xyz                         # single point
+occ tb water.xyz --opt --freq -s water   # optimise in solvent, then frequencies
+occ tb urea.cif -L                       # periodic SCC, then a lattice energy
+```
+
+It writes `water.owf.json` too, so it will overwrite a wavefunction from `occ scf` on the same file.
+
+### `dma` (alias `population`)
+
+Distributed multipoles, partial charges and bond orders from a wavefunction.
+
+```bash
+occ dma water.owf.json                    # multipoles → dma.punch
+occ population water.owf.json --charges hirshfeld,chelpg --bond-orders
+```
+
+The charge schemes are `mulliken`, `lowdin`, `chelpg`, `hirshfeld`, `eeq` and `xtb`.
+
+### `cube`
+
+Evaluates a property on a grid and writes a Gaussian cube file.
+
+```bash
+occ cube water.owf.json density -n 50 -o density.cube
+occ cube water.owf.json esp -n 40 -o esp.cube
+occ cube water.owf.json mo --orbital homo -o homo.cube   # signed, so lobes keep their phase
+```
+
+### `isosurface`
+
+Surface meshes (PLY), with properties coloured on.
+
+```bash
+occ isosurface water.xyz                       # promolecule surface → surface.ply
+occ isosurface water.xyz env.xyz --kind hirshfeld   # Hirshfeld surface of water inside env
+occ isosurface water.xyz -w water.owf.json --kind electron_density --properties esp
+```
+
+### `cosmo-rs`
+
+openCOSMO-RS solvation free energy.
+
+```bash
+occ cosmo-rs solute.xyz --solvent-geometry water.xyz
+```
+
+### `view`
+
+Draws a structure in the terminal. Handy over SSH.
+
+```bash
+occ view urea.cif
+```
 
 ## Crystals
 
-| Command | What it does |
-|---|---|
-| `elat` | Lattice energy, summed from pairwise CE model energies (or GFN2-xTB) until it converges. |
-| `dimers` | Finds the unique dimers in a crystal out to some radius. |
-| `pair` | Interaction energy of a single pair of molecules, built from two monomer wavefunctions. |
-| `cg` | Crystal growth: solvated interaction energies, surface energies and the predicted morphology (Wulff shape). |
-| `surface_cuts` | Lists the possible surface cuts (hkl and offset) of a crystal. |
-| `embed` | Self-consistent SCF for each unique molecule while it sits in the point-charge field of the rest of the crystal. |
-| `ropt` | Rigid-molecule crystal structure optimisation (multipoles plus Buckingham), with an optional cell relaxation and elastic tensor. |
-| `elastic_fit` | Fits an elastic tensor to the pair energies from `elat`. |
-| `elastic` | Analyses an elastic tensor: directional moduli, meshes, and the response of crystal faces. |
-| `compack` | Checks whether two crystal structures pack the same way (packing similarity, as in Mercury). |
-| `describe` | Structure descriptors: RINSE hashes for crystals, Steinhardt parameters. |
+### `elat`
+
+Lattice energy, summed from pair energies until it converges.
+
+```bash
+occ elat urea.cif             # CE-B3LYP pair energies (the default)
+occ elat urea.cif -m gfn2     # GFN2-xTB pair energies, much faster
+```
+
+Results go to `urea_elat_results.json`.
+
+### `dimers`
+
+The unique molecular pairs in a crystal, out to some radius.
+
+```bash
+occ dimers urea.cif -r 6 --json dimers.json
+```
+
+### `pair`
+
+The interaction energy of one pair of molecules, given their two wavefunctions and where to put
+them.
+
+```bash
+occ pair -a water.owf.json -b water.owf.json --translation-b 3 0 0
+```
+
+### `cg`
+
+Crystal growth: interaction energies in solvent, surface energies, and the resulting shape.
+
+```bash
+occ cg urea.cif -s water --surface-energies 10 --morphology   # → urea_vacuum.ply, urea_water.ply
+```
+
+### `surface_cuts`
+
+Low-index faces of a crystal.
+
+```bash
+occ surface_cuts urea.cif --count 5
+```
+
+### `embed`
+
+SCF on each unique molecule in the field of the rest of the crystal, iterated until the
+charges stop changing.
+
+```bash
+occ embed urea.cif --method hf --basis 3-21g
+```
+
+### `ropt`
+
+Rigid-molecule crystal optimisation using DMA multipoles and a Buckingham potential.
+
+```bash
+occ ropt urea.cif                                                # → urea_opt.cif
+occ ropt urea.cif --optimize-cell --write-elastic tensor.txt     # relax the cell too
+```
+
+### `elastic_fit`
+
+Fits an elastic tensor to the pair energies from `elat`.
+
+```bash
+occ elastic_fit urea_elat_results.json
+occ elat urea.cif --elastic-fit           # or in one go
+```
+
+### `elastic`
+
+Analyses an elastic tensor: Young's, bulk and shear moduli, and meshes showing how they
+vary with direction.
+
+```bash
+occ elastic --tensor tensor.txt      # → elastic_youngs_modulus.ply, ...
+```
+
+### `compack`
+
+Do two structures pack the same way? This is the COMPACK method, as in Mercury.
+
+```bash
+occ compack form-a.cif form-b.cif
+occ compack landscape.cif --matrix   # every pair of data blocks
+```
+
+### `describe`
+
+Structure descriptors: RINSE hashes for crystals, Steinhardt order parameters.
+
+```bash
+occ describe urea.cif --descriptor rinse --json rinse.json
+```
 
 ## Scripting
 
-| Command | What it does |
-|---|---|
-| `lua` | Runs a Lua script with the `occ` module already loaded. With no script it reads from stdin. |
+### `lua`
+
+Runs Lua with the `occ` module loaded. The API matches the Python (`occpy`) and JS (`occjs`)
+bindings.
+
+```bash
+occ lua script.lua water.xyz   # extra arguments land in the `arg` table
+occ lua < script.lua           # no script name: read it from stdin
+```
+
+The browser build doesn't include `lua`.
 
 ## Global options
 
@@ -55,7 +209,9 @@ occ scf water.xyz b3lyp def2-svp --threads=8
 - `--threads=N`: defaults to 1, so set it. Use the `=`: `--threads 8` is an error.
 - `--verbosity=N`: ranges from 0 (silent) to 4 (debug). Same `=` rule.
 - `--config file.toml`: reads options from a TOML or ini file instead of the command line.
-- `--bond-tolerance`, `--no-bonds Ca,Na`: control how occ decides what's bonded, and so what counts as a molecule. `--no-bonds` matters for ionic crystals, e.g. calcite, where otherwise Ca would be bonded into the carbonate.
+- `--bond-tolerance`, `--no-bonds Ca,Na`: control how occ decides what's bonded, and so what
+  counts as a molecule. `--no-bonds` matters for ionic crystals, e.g. calcite, where otherwise Ca
+  would be bonded into the carbonate.
 
 <details>
 <summary>Full <code>occ --help</code></summary>
