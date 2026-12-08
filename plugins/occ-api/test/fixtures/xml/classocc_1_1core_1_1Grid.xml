@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen version="1.14.0" xml:lang="en-US">
+  <compounddef id="classocc_1_1core_1_1Grid" kind="class" language="C++" prot="public">
+    <compoundname>occ::core::Grid</compoundname>
+    <basecompoundref refid="classocc_1_1core_1_1GridBase" prot="public" virt="non-virtual">occ::core::GridBase</basecompoundref>
+    <basecompoundref prot="public" virt="non-virtual">std::vector&lt; double &gt;</basecompoundref>
+    <templateparamlist>
+      <param>
+        <type>typename T</type>
+      </param>
+      <param>
+        <type>int</type>
+        <declname>N</declname>
+        <defval>3</defval>
+      </param>
+    </templateparamlist>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="classocc_1_1core_1_1Grid_1a11111111111111111111111111111111" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; T &gt;</type>
+        <definition>std::vector&lt;T&gt; occ::core::Grid&lt; T, N &gt;::values</definition>
+        <argsstring></argsstring>
+        <name>values</name>
+        <initializer>= {}</initializer>
+        <briefdescription></briefdescription>
+        <detaileddescription></detaileddescription>
+        <location file="include/occ/core/grid.h" line="12" column="18"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription></briefdescription>
+    <detaileddescription></detaileddescription>
+    <location file="include/occ/core/grid.h" line="8" column="1"/>
+  </compounddef>
+</doxygen>

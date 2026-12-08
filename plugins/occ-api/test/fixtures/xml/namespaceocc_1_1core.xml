@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen version="1.14.0" xml:lang="en-US">
+  <compounddef id="namespaceocc_1_1core" kind="namespace" language="C++">
+    <compoundname>occ::core</compoundname>
+    <innerclass refid="classocc_1_1core_1_1Element" prot="public">occ::core::Element</innerclass>
+    <innerclass refid="classocc_1_1core_1_1Grid" prot="public">occ::core::Grid</innerclass>
+    <innernamespace refid="namespaceocc_1_1core_1_1detail">occ::core::detail</innernamespace>
+    <sectiondef kind="func">
+      <memberdef kind="function" id="namespaceocc_1_1core_1a22222222222222222222222222222222" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>double</type>
+        <definition>double occ::core::distance</definition>
+        <argsstring>(const Vec3 &amp;a, const Vec3 &amp;b)</argsstring>
+        <name>distance</name>
+        <param><type>const Vec3 &amp;</type><declname>a</declname></param>
+        <param><type>const Vec3 &amp;</type><declname>b</declname></param>
+        <briefdescription>
+<para>Distance between two points, see <ref refid="structocc_1_1main_1_1Wavefunction_1a0000000000000000000000000000000m" kindref="member">from_fchk</ref>. </para>
+        </briefdescription>
+        <detaileddescription>
+<para>Uses <formula id="0">$|a - b|$</formula>. <itemizedlist>
+<listitem><para>fast </para></listitem>
+</itemizedlist>
+</para>
+        </detaileddescription>
+        <location file="include/occ/core/util.h" line="5" column="8"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription></briefdescription>
+    <detaileddescription></detaileddescription>
+    <location file="include/occ/core/element.h" line="6" column="1"/>
+  </compounddef>
+</doxygen>

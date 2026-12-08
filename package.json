@@ -60,6 +60,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.183.1",
+    "htmlparser2": "^10",
     "typescript": "~5.6.3"
   },
   "browserslist": {
