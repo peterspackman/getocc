@@ -70,10 +70,7 @@ C1 C 0.00000 0.50000 0.32720
 H1 H 0.26900 0.76900 0.27900
 H2 H 0.14200 0.64200 -0.02800
 N1 N 0.14550 0.64550 0.18000
-O1 O 0.00000 0.50000 0.59660
-N1B N -0.14550 0.35450 0.18000
-H1B H -0.26900 0.23100 0.27900
-H2B H -0.14200 0.35800 -0.02800`}
+O1 O 0.00000 0.50000 0.59660`}
     />
   </div>
   <div>
@@ -84,7 +81,7 @@ H2B H -0.14200 0.35800 -0.02800`}
       height={400}
     />
     <p style={{ fontSize: '0.85rem', marginTop: '0.5rem', opacity: 0.7 }}>
-      <em>Viewer shows the asymmetric unit only</em>
+      <em>The asymmetric unit: half a urea. The mirror plane through C=O makes the other half.</em>
     </p>
   </div>
 </FileAndViewer>
@@ -113,7 +110,7 @@ If it's not in one of the major databases, either you'll have to crystallise it 
 
 ## Lattice Energy Calculations
 
-The **lattice energy** is the energy required to separate a crystal into isolated molecules (basically the sublimation enthalpy, ignoring the vibrational bits). It turns out that for neutral molecules a pretty good approximation of this
+The **lattice energy** is the energy of the crystal relative to the same molecules far apart, per molecule. It's negative for a stable crystal, and close to minus the sublimation enthalpy: ΔH<sub>sub</sub> ≈ −E<sub>lat</sub> − 2RT, ignoring vibrations. It turns out that for neutral molecules a pretty good approximation of this
 energy is the sum of all pairwise intermolecular interaction energies in the crystal.
 
 ### Basic ELAT Calculation
@@ -147,23 +144,22 @@ energy is the sum of all pairwise intermolecular interaction energies in the cry
   title="Lattice Energy Result"
 >
 
-The **lattice energy** shows the total stability of the crystal structure. The negative value indicates that the crystal is stable - energy is released when molecules come together to form the crystal.
+Negative means the crystal is stable: energy is released when the molecules come together.
 
-For urea the experimental $\Delta H_\text{sub} \approx 95-100 \text{kJ/mol}$
-Differences must come from a combination of errors in the approximation and ignoring vibrational effects (experimental error is almost certainly smaller than ours)!
+For urea the experimental $\Delta H_\text{sub} \approx 95\text{–}100\ \text{kJ/mol}$, so we'd expect about −100 to −105 kJ/mol here (2RT is 5 kJ/mol at 298 K). The rest is error in the model and the vibrational terms we left out; the experimental error is almost certainly smaller than ours.
 
 </OutputSnippet>
 
-#### 2. Pairwise Interactions Table
+#### Pair interactions
 
 <OutputSnippet
   commandId="urea-elat-basic"
   pattern={/^\s+Rn\s+Rc.*E_tot[\s\S]+?(?=\n\s*\n|\nTotal|\nLattice)/m}
-  title="Neighbor Interaction Table"
+  title="Neighbour interaction table"
   maxLines={10}
 >
 
-This table shows all unique intermolecular interactions in the crystal.
+This table lists every neighbour of the molecule, so symmetry-equivalent pairs repeat (four copies of the closest one). Each pair is counted from both ends, which is why the lattice energy is half the sum of E_tot.
 
 **Key columns:**
 - **Rn**: Nearest contact distance (Å) - shortest distance between atoms
@@ -179,7 +175,7 @@ Energy components breakdown:
 - **E_coul** (Coulomb): Electrostatic attraction/repulsion
 - **E_ex** (Exchange): the attractive half of exchange–repulsion
 - **E_rep** (Repulsion): Pauli exclusion (always positive)
-- **E_pol** (Polarization): Induced dipole effects
+- **E_pol** (Polarisation): Induced dipole effects
 - **E_disp** (Dispersion): London/van der Waals forces
 
 </OutputSnippet>
@@ -190,16 +186,16 @@ The CrystalExplorer (CE) energy models compute interaction energies using gas-ph
 on molecular monomers, then put the dimers together and see how they interact. The **total interaction energy** is
 computed from several components:
 
-$$ E_{\text{tot}} = k_{\text{ele}} \times E_{\text{ele}} + k_{\text{pol}} \times E_{\text{pol}} + k_{\text{disp}} \times E_{\text{disp}} + k_{\text{rep}} \times E_{\text{rep}} + k_{\text{ex}} \times E_{\text{ex}}$$
+$$ E_{\text{tot}} = k_{\text{ele}} \times E_{\text{coul}} + k_{\text{pol}} \times E_{\text{pol}} + k_{\text{disp}} \times E_{\text{disp}} + k_{\text{rep}} \times E_{\text{rep}} + k_{\text{ex}} \times E_{\text{ex}}$$
 
 Where:
-- $E_{\text{ele}}$ (electrostatic) =Coulomb interactions
+- $E_{\text{coul}}$ (electrostatic) = Coulomb interactions
 - $E_{\text{ex}}$ (exchange) = the attractive exchange half of exchange–repulsion, from the monomer orbitals
-- $E_{\text{pol}}$ (polarization) = Induction energy from induced dipoles
+- $E_{\text{pol}}$ (polarisation) = Induction energy from induced dipoles
 - $E_{\text{disp}}$ (dispersion) = London/van der Waals attraction
 - $E_{\text{rep}}$ (repulsion) = Pauli exclusion repulsion
 
-**Important:** The k-factors (scaling factors) are model-specific and **not equal to 1**. This means $E_{\text{total}} \neq E_{\text{coul}} + E_{\text{ex}} + E_{\text{pol}} + E_{\text{disp}} + E_{\text{rep}}$. The scaling factors correct for basis set incompleteness and method deficiencies, and are fitted to high-level benchmark calculations.
+**Important:** The k-factors (scaling factors) are model-specific and **not all equal to 1**. This means $E_{\text{tot}} \neq E_{\text{coul}} + E_{\text{ex}} + E_{\text{pol}} + E_{\text{disp}} + E_{\text{rep}}$. The scaling factors correct for basis set incompleteness and method deficiencies, and are fitted to high-level benchmark calculations.
 
 #### Available CE Models
 
@@ -207,7 +203,7 @@ Where:
 
 | Model | Method | Basis Set | $k_{\text{ele}}$ | $k_{\text{ex}}$ | $k_{\text{rep}}$ | $k_{\text{pol}}$ | $k_{\text{disp}}$ | Use XDM? |
 |-------|--------|-----------|:----------------:|:---------------:|:----------------:|:----------------:|:-----------------:|:--------:|
-| **ce-hf** | HF | 3-21g | 1.019 | 0.811 | 0.811 | 0.651 | 0.901 | No |
+| **ce-hf** | HF | 3-21G | 1.019 | 0.811 | 0.811 | 0.651 | 0.901 | No |
 | **ce-b3lyp** | B3LYP | 6-31G** | 1.057 | 0.618 | 0.618 | 0.740 | 0.871 | No |
 | **ce-1p** | B3LYP (or ωB97M-V via `ce-1p-wb97m-v`) | def2-SVP | 1.0 | 1.0 | 0.779 | 0.779 | 1.0 | Yes |
 
@@ -216,15 +212,15 @@ Where:
 **Model selection:**
 - **ce-hf**: Fast, good for quick estimates and tutorial examples
 - **ce-b3lyp**: More accurate for organic molecules, uses a larger basis set
-- **ce-1p**: Modern variant using XDM dispersion correction, better for polar systems, transferable across methods
+- **ce-1p**: newer, with XDM dispersion and a single fitted parameter
 
 :::note
 The CE-1p model uses the exchange-hole dipole moment (XDM) dispersion correction instead of what was basically a D2 dispersion + empirical scaling approach. Only repulsion and polarisation are scaled, both by the same factor (0.779); everything else is unscaled. That's the "one parameter". The default model in `occ elat` is `ce-b3lyp`; the [`occ elat` reference](./cli/elat#models) lists the rest (`ce-2p`, `ce-5p`, `gfn2`).
 :::
 
-### Visualizing and Analyzing Dimers
+### Looking at the dimers
 
-The calculation above automatically created XYZ files for each unique dimer in the `input_ce-hf_dimers/` directory. You can now visualize and explore these structures:
+The calculation above automatically created XYZ files for each unique dimer in the `input_ce-hf_dimers/` directory. Here they are:
 
 <DimerViewer
   directory="input_ce-hf_dimers"
@@ -234,7 +230,7 @@ The calculation above automatically created XYZ files for each unique dimer in t
 />
 
 :::tip
-Visualize dimers in the viewer above to see the N-H···O hydrogen bond geometry. The strongest pair (`x,y,z±1`) isn't the one with the shortest contact: it's the head-to-tail chain along c, where the C=O accepts two N–H···O bonds.
+Turn the dimers in the viewer above to see the N-H···O hydrogen bond geometry. The strongest pair (`x,y,z±1`) isn't the one with the shortest contact: it's the head-to-tail chain along c, where the C=O accepts two N–H···O bonds.
 :::
 
 ## Physical Interpretation

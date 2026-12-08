@@ -9,9 +9,9 @@ import MolFileViewer from '@site/src/components/MolView/FileViewer';
 import FileAndViewer from '@site/src/components/FileAndViewer';
 import OutputSnippet from '@site/src/components/OutputSnippet/OutputSnippet';
 
-# Wavefunction Analysis & Visualization
+# Wavefunction Analysis & Visualisation
 
-Learn how to analyze and visualize molecular electronic structure using wavefunction data from SCF calculations.
+Learn how to analyse and visualise molecular electronic structure using wavefunction data from SCF calculations.
 
 ## Overview
 
@@ -102,7 +102,7 @@ Run this first. The blocks below all read its `input.owf.json`:
   expectedOutputs={['input.owf.json']}
 />
 
-## Electron Density Visualization
+## Electron Density Visualisation
 
 Cube files store 3D volumetric data (electron density, electrostatic potential, etc.) on a regular grid (as always, [Paul Bourke](https://paulbourke.net/dataformats/cube/) has a nice page on the format if you're curious). Let's start by computing and visualising the electron density (`density` keyword):
 
@@ -129,6 +129,7 @@ but they're widely supported, so they've got that going for them!
 ### Available Properties
 
 You can calculate various 3D properties. Click the command above to edit and try:
+
 **Common properties:**
 - `density` - Total electron density ρ(r)
 - `esp` - Electrostatic potential V(r)
@@ -144,7 +145,7 @@ The [`occ cube` reference](./cli/cube#properties) has the full list.
 
 ## Distributed Multipole Analysis (DMA)
 
-DMA decomposes the electron density into multipole moments (charge, dipole, quadrupole, etc.) centered at atoms. This provides more accurate electrostatics than simple point charges.
+DMA decomposes the electron density into multipole moments (charge, dipole, quadrupole, etc.) centred on atoms. This provides more accurate electrostatics than simple point charges.
 
 ### Running DMA
 
@@ -176,12 +177,12 @@ The output shows multipole moments for each atom in spherical harmonic form:
 - **Position** (x, y, z in Angstroms) and radius (the site radius, used to split the diffuse density
   between atoms: 0.65 Å, or 0.35 Å for H)
 - **Q00 (monopole)**: Net atomic charge in atomic units
-  - Oxygen: Q00 ≈ -0.29 (negative, electron-rich)
-  - Hydrogens: Q00 ≈ +0.14 each (positive)
+  - Oxygen: Q00 ≈ −0.290 (negative, electron-rich)
+  - Hydrogens: Q00 ≈ +0.143 and +0.147 (this geometry isn't quite symmetric)
   - Sum should equal total molecular charge (0 for neutral)
 
 - **|Q1| (dipole magnitude)**: Strength of directional charge distribution
-  - Q10, Q11c, Q11s: Components in spherical harmonic basis
+  - Q10, Q11c, Q11s: the z, x and y components, in the spherical harmonic basis
   - Describes polarity around each atom
 
 - **|Q2| (quadrupole magnitude)**: Shape of charge distribution
@@ -190,7 +191,8 @@ The output shows multipole moments for each atom in spherical harmonic form:
 
 **Total multipoles**: everything summed about the origin (0, 0, 0) of the input coordinates
 - Total Q00 is the net charge, so zero here
-- The total dipole should match the one `occ scf` printed
+- |Q1| is the molecular dipole in atomic units (Q10, Q11c, Q11s are its z, x, y components):
+  0.785 au, or 2.0 D
 
 </OutputSnippet>
 
@@ -213,7 +215,9 @@ reason they're not so widely used as point charges (also more terms, so slower t
 
 Click the commands above to edit them and try:
 
-**Electrostatic potential** (the viewer draws its 0.002 Hartree/e surface):
+**Electrostatic potential.** The viewer draws only the positive +0.002 Hartree/e contour, the
+region around the hydrogens; the negative region round the oxygen isn't shown. (The ESP and HOMO
+blocks write to `density.cube` so the viewer above picks them up.)
 
 <InteractiveCommand
   id="wf-esp"
@@ -230,7 +234,8 @@ Click the commands above to edit them and try:
 />
 
 **A grid that fits the molecule.** `--adaptive` keeps the 50 points per axis but stretches the spacing
-to cover the whole density (try it with the benzene preset, where plain `-n 50` clips the hydrogens):
+to cover the whole density (try it with the benzene preset, where plain `-n 50` cuts off the density beyond the hydrogens;
+pick the preset, then rerun the SCF block first):
 
 <InteractiveCommand
   id="wf-adaptive"
@@ -248,6 +253,6 @@ to cover the whole density (try it with the benzene preset, where plain `-n 50` 
 
 ## Next Steps
 
-Now you can visualize and analyze molecular electronic structure! Continue to:
+Now you can visualise and analyse molecular electronic structure! Continue to:
 - [Crystal Structures & Lattice Energies](./crystal-lattice-energies) - Apply wavefunction methods to crystals
 - [Crystal Growth & Morphology](./crystal-growth-morphology) - Calculate surface energies and growth shapes

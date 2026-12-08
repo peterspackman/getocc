@@ -103,7 +103,7 @@ Now run a basic SCF (Self-Consistent Field) calculation:
 - `occ scf` - Run an SCF calculation
 - `input.xyz` - Input geometry file
 - `b3lyp` - DFT functional (hybrid functional, good general-purpose choice)
-- `def2-svp` - Basis set (double-zeta with polarization functions)
+- `def2-svp` - Basis set (double-zeta with polarisation functions)
 
 ### Understanding the Output
 
@@ -155,15 +155,15 @@ Watch the **SCF iterations** converge - the energy (column 2) settles and max|FD
 
 The calculation generates:
 - **Wavefunction file** (`.owf.json`) - Contains all electronic structure information including molecular orbitals, electron density, and energies
-- This file can be used for further analysis (visualization, property calculations, etc.)
+- This file can be used for further analysis (visualisation, property calculations, etc.)
 
 </OutputSnippet>
 
 ## Experimenting with Different Methods
 
-Click the command above to edit it and try different functionals, basis sets, and options:
-
-For molecular systems like this one, something like hybrid DFT functionals would be almost the default. This can change, depending on the property of interest etc. Play around with some example methods here to see what differences it makes in total energy and in timing:
+Click the command above to edit it. For a molecule like this a hybrid functional is the usual
+starting point, though the right choice depends on what you're after. Try a few and compare the
+energy and the time taken:
 
 
 ### Common Functionals
@@ -173,11 +173,12 @@ For molecular systems like this one, something like hybrid DFT functionals would
 - `wb97x` - Range-separated hybrid GGA
 
 ### Basis Sets
-Generally we'd use the largest basis set we can afford (with some caveats). Most SCF calculations scale faster than linear ($O(N^2)$, $O(N^4)$ for example) with number of basis functions, so naturally there's a limit to what is computationally tractable. Play around with some examples:
+Generally we'd use the largest basis set we can afford (though very diffuse sets can cause
+numerical trouble). Most SCF calculations scale faster than linear ($O(N^2)$, $O(N^4)$ for example) with number of basis functions, so naturally there's a limit to what is computationally tractable. Play around with some examples:
 
 - `3-21g` - Small, split valence basis (very fast, almost certainly not big enough for most properties of interest)
-- `def2-svp` - Double-zeta with polarization (good default)
-- `cc-pvtz` - Triple-zeta with polarization (production quality)
+- `def2-svp` - Double-zeta with polarisation (good default)
+- `cc-pvtz` - Triple-zeta with polarisation (production quality)
 
 ### Common Options
 
@@ -198,9 +199,6 @@ A multiplicity above 1 switches to an unrestricted calculation on its own. Try t
 
 ## Next Steps
 
-Now that you can run basic calculations, learn how to:
-- Visualize the electronic structure (wavefunctions, densities, orbitals)
-- Optimize molecular geometries
-- Calculate molecular properties
-
-Continue to the next tutorial: [Wavefunction Analysis & Visualization](./wavefunction-analysis)
+Next: [Wavefunction analysis](./wavefunction-analysis) turns the wavefunction into densities,
+potentials, orbitals and multipoles. For geometry optimisation and frequencies, see
+[`occ scf`](./cli/scf#drivers-optimise-ts-neb-gradient) and [Geometry optimisation](./features/geometry).

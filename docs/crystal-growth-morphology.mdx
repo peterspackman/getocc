@@ -21,15 +21,17 @@ in the pursuit of controlling the overall growth and resulting properties of cry
 
 ## Introduction to Crystal Morphology
 
-The **morphology** of a crystal is its external shape - which faces appear and their relative sizes. Understanding and predicting crystal morphology is crucial for:
+The **morphology** of a crystal is its external shape: which faces appear, and how big. It matters for:
 - **Pharmaceuticals** - Crystal shape affects dissolution, flowability, compaction
 - **Materials** - Morphology influences optical, electronic, mechanical properties
 - **Process optimisation** - Control crystallisation to get desired shapes
 
-At equilibrium, the resulting crystal shape is in-principle determined by **surface energies**: lower energy
-faces grow slower and appear larger in the final crystal. Solvents can dramatically affect morphology 
-by stabilizing certain faces more than others. This is effectively the same thing as surface tension, but 
-liquids are basically isotropic/lack distinct facets - unlike nicely ordered crystals.
+The equilibrium shape is set by the **surface energies** γ: it's the shape with the lowest
+total surface energy for its volume (the Wulff construction), so low-γ faces come out large.
+A surface energy is the crystal's version of surface tension; a liquid's is the same in every
+direction, a crystal's differs face by face. Solvents change the shape by stabilising some
+faces more than others. Real crystals often grow away from equilibrium, where growth rates
+decide the shape instead, but the equilibrium shape is the usual first estimate.
 
 ## Input Structure
 
@@ -72,10 +74,7 @@ C1 C 0.00000 0.50000 0.32720
 H1 H 0.26900 0.76900 0.27900
 H2 H 0.14200 0.64200 -0.02800
 N1 N 0.14550 0.64550 0.18000
-O1 O 0.00000 0.50000 0.59660
-N1B N -0.14550 0.35450 0.18000
-H1B H -0.26900 0.23100 0.27900
-H2B H -0.14200 0.35800 -0.02800`}
+O1 O 0.00000 0.50000 0.59660`}
     />
   </div>
   <div>
@@ -86,7 +85,7 @@ H2B H -0.14200 0.35800 -0.02800`}
       height={400}
     />
     <p style={{ fontSize: '0.85rem', marginTop: '0.5rem', opacity: 0.7 }}>
-      <em>Viewer shows the asymmetric unit only</em>
+      <em>The asymmetric unit: half a urea. The mirror plane through C=O makes the other half.</em>
     </p>
   </div>
 </FileAndViewer>
@@ -98,7 +97,7 @@ interactions (a big assumption), to get there we can compute interaction energie
 break up the solvation surface into chunks representative of the solvation/desolvation that must happen
 as part of the growth/dissolution process.
 The below calculation ([see paper](https://doi.org/10.1039/D2SC06761G)) automatically computes the gas-phase molecule wavefunction(s), solvated wavefunction(s)
-and all the corresponding energies and partition and prints out a handy table/writes some convenient output files
+and all the corresponding energies, partitions the solvation energy between contacts, prints a table and writes some output files.
 
 <InteractiveCommand
   id="urea-cg-water"
@@ -133,8 +132,8 @@ The calculation generates a point cloud representation of the solvent-accessible
   height={500}
 />
 
-**Color modes:**
-- **Uniform**: Solid color (blue for CDS, orange for Coulomb)
+**Colour modes:**
+- **Uniform**: solid colour (blue for CDS, orange for Coulomb)
 - **Energy**: Viridis colormap showing energy per surface point (blue/purple = low energy, yellow = high energy)
 
 **Surface types:**
@@ -142,7 +141,7 @@ The calculation generates a point cloud representation of the solvent-accessible
 - **Coulomb** (orange): Electrostatic surface partition
 - **Both**: Shows both surfaces simultaneously
 
-The point cloud shows where solvation stabilization occurs around the molecule. occ splits this surface among the neighbouring molecules (each point goes to the neighbour with the nearest atom), which is where the solvation part of each pair energy comes from.
+The point cloud shows where solvation stabilisation occurs around the molecule. occ splits this surface among the neighbouring molecules (each point goes to the neighbour with the nearest atom), which is where the solvation part of each pair energy comes from.
 
 ### Free Energy Summary
 
@@ -153,7 +152,7 @@ The point cloud shows where solvation stabilization occurs around the molecule. 
   maxLines={20}
 >
 
-**Key thermodynamic quantities** (kJ/mol at 298 K, 1 atm):
+**Key thermodynamic quantities** (kJ/mol at 298 K, 1 atm, apart from solubility):
 
 - **lattice energy (crystal)**: energy of the crystal relative to separated gas-phase molecules ($E_\text{lat}$; negative = bound)
 - **solvation free energy**: Stabilisation when molecule moves from vacuum into water ($E_\text{solv}$)
@@ -162,7 +161,7 @@ The point cloud shows where solvation stabilization occurs around the molecule. 
 
 **Physical interpretation:**
 - Negative E_solv → molecule prefers solution over vacuum
-- Negative dG solution → energetically favorable to dissolve
+- Negative dG solution → energetically favourable to dissolve
 - Solubility prediction is approximate but useful for screening
 
 </OutputSnippet>
@@ -178,7 +177,9 @@ The point cloud shows where solvation stabilization occurs around the molecule. 
 >
 
 **Column meanings:**
-- **nn**: Is this a nearest neighbour?
+- **nn**: a marker; only nearest neighbours (within `--cg-radius`) are listed
+- **id**: which unique dimer this is
+- **Label**: the symmetry operation, as in `elat`
 - **Rn**: Nearest atomic contact distance (Å)
 - **Rc**: distance between molecular centroids (Å)
 - **E_crys**: Pair interaction energy in crystal (kJ/mol)
@@ -196,7 +197,7 @@ The point cloud shows where solvation stabilization occurs around the molecule. 
 <OutputSnippet
   commandId="urea-cg-water"
   startPattern="Crystal surface energies"
-  endPattern="Writing"
+  endPattern="Crystal surface energies \(vacuum\)"
   title="Surface Energies in Water"
   maxLines={15}
 >
@@ -206,7 +207,7 @@ Each crystal face (hkl) has a **surface energy** in J/m²:
 **Column meanings:**
 - **(hkl)**: Miller indices defining the crystal face
 - **spacing**: actually 1/d, in Å⁻¹ (so (1 0 0) at 0.179 is d = 5.58 Å)
-- **area**: Surface area of one face in unit cell (Å²)
+- **area**: area of the 2D surface cell, |a × b| (Å²)
 - **cut**: Position of cut through unit cell (fractional)
 - **energy**: Surface energy (J/m²)
 
@@ -214,7 +215,7 @@ Each crystal face (hkl) has a **surface energy** in J/m²:
 
 </OutputSnippet>
 
-### Visualizing Crystal Morphology
+### The predicted shapes
 
 The calculations generate `.ply` files containing the predicted 3D crystal shapes. You can visualise these directly:
 
@@ -230,17 +231,16 @@ The visualisation shows the Wulff construction based on calculated surface energ
 
 ## Physical Interpretation
 
-### Why Surface Energy Matters
+### Why surface energy matters
 
-**Low surface energy face:**
-- Molecules nearly as stable at surface as in bulk
-- Low driving force to grow
-- Grows slowly → remains large in final crystal
+A low-energy face loses little by being a surface: its molecules are nearly as well bound as
+in the bulk. At equilibrium those faces take up most of the area. A high-energy face is costly
+to expose, so it shrinks or vanishes.
 
-**High surface energy face:**
-- Molecules less stable at surface than bulk
-- High driving force to add more molecules
-- Grows quickly → disappears (grows out of existence)
+Growth kinetics tell a similar story by a different route: faces with weak bonds out of the
+surface (low attachment energy) grow slowly, and slow faces end up large. That's the
+attachment-energy model, which `occ cg` doesn't draw; the shapes here are equilibrium (Wulff)
+shapes.
 
 ### Solvent Effects
 
@@ -253,4 +253,5 @@ Solvents affect crystal faces differently because:
 
 ## Next Steps
 
-You now understand how to predict crystal shapes and solvent effects! Continue to the next tutorial to explore more advanced topics.
+That's the last tutorial. The [`occ cg` reference](./cli/cg) covers the rest: models,
+solvents, morphology energetics and the output files.
