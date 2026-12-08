@@ -227,3 +227,52 @@
   color: var(--occ-muted);
   margin-right: 0.5rem;
 }
+
+/* Bindings */
+
+.bindings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.bindings li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.bindings code {
+  font-size: 0.8rem;
+  padding: 0.05rem 0.3rem;
+}
+
+.lang {
+  color: var(--occ-muted);
+  font-size: 0.75rem;
+}
+
+.extrasNote {
+  color: var(--occ-muted);
+  font-size: 0.9rem;
+}
+
+.extrasLang {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+
+.extrasLang .bindings {
+  margin: 0;
+}
+
+.extrasLang .bindings .lang {
+  display: none;
+}

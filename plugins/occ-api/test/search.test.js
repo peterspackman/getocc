@@ -35,6 +35,35 @@ describe('search', () => {
     expect(labels('Element').filter((l) => l === 'Element::Element')).toHaveLength(1);
   });
 
+  test('bound names find the C++ member', () => {
+    const model = extractApi(join(import.meta.dir, 'fixtures/xml'), '0.10.0');
+    model.compounds['occ/qm/Wavefunction'].members[0].bindings = [{ lang: 'js', name: 'fromFchk', kind: 'static' }];
+    const hits = search(buildSearchIndex(model), 'fromfchk');
+    expect(hits[0]).toMatchObject({ label: 'Wavefunction::fromFchk', kind: 'JS function', path: '/api/qm/Wavefunction#from_fchk' });
+  });
+
+  test('a member and its binding are one hit', () => {
+    const model = extractApi(join(import.meta.dir, 'fixtures/xml'), '0.10.0');
+    model.compounds['occ/qm/Wavefunction'].members[0].bindings = [{ lang: 'js', name: 'fromFchk', kind: 'static' }];
+    expect(search(buildSearchIndex(model), 'from').map((h) => h.label)).toEqual(['Wavefunction::from_fchk']);
+  });
+
+  test('names only in the bindings link to that section', () => {
+    const model = extractApi(join(import.meta.dir, 'fixtures/xml'), '0.10.0');
+    model.compounds['occ/qm/Wavefunction'].extras = [
+      { lang: 'py', name: 'total_energy', kind: 'property' },
+      { lang: 'py', name: 'total_charge', kind: 'property' },
+    ];
+    expect(search(buildSearchIndex(model), 'total').map((h) => [h.label, h.path])).toEqual([
+      ['Wavefunction::total_charge', '/api/qm/Wavefunction#bindings-only'],
+      ['Wavefunction::total_energy', '/api/qm/Wavefunction#bindings-only'],
+    ]);
+  });
+
+  test('snake_case and camelCase find each other', () => {
+    expect(labels('fromFchk')).toEqual(['Wavefunction::from_fchk']);
+  });
+
   test('empty query, no hits', () => {
     expect(search(index, '  ')).toEqual([]);
   });

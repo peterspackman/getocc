@@ -7,9 +7,9 @@ import DocSidebar from '@theme/DocSidebar';
 import TOC from '@theme/TOC';
 import Heading from '@theme/Heading';
 import Admonition from '@theme/Admonition';
-import type { Doc, Member, Param, TypeText } from '../model';
+import type { Binding, Doc, Lang, Member, Param, TypeText } from '../model';
 import type { PageData } from '../index';
-import { memberSections, pagePath, plainText, shortName, type MemberGroup, type SidebarItem } from '../pages';
+import { bindingUsage, groupBindings, LANG_LABEL, LANGS, memberSections, pagePath, plainText, shortName, type MemberGroup, type SidebarItem } from '../pages';
 import ApiSearch from './ApiSearch';
 import styles from './styles.module.css';
 
@@ -213,12 +213,29 @@ function MemberDocs({ m, base }: { m: Member; base: string }) {
   );
 }
 
-function Group({ g, base }: { g: MemberGroup; base: string }) {
+const LANG_SHORT: Record<Lang, string> = { py: 'Python', js: 'JS', lua: 'Lua' };
+
+function BindingRow({ bindings, cls }: { bindings: Binding[]; cls?: Partial<Record<Lang, string>> }) {
+  if (!bindings.length) return null;
+  return (
+    <ul className={styles.bindings} aria-label="Bindings">
+      {bindings.map((b) => (
+        <li key={`${b.lang}:${b.kind}:${b.name}`}>
+          <span className={styles.lang}>{LANG_SHORT[b.lang]}</span>
+          <code>{bindingUsage(b, cls)}</code>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Group({ g, base, cls }: { g: MemberGroup; base: string; cls?: Partial<Record<Lang, string>> }) {
   return (
     <section className={styles.group}>
       <Heading as="h3" id={g.id} className={styles.groupHeading}>
         <code>{g.name}</code>
       </Heading>
+      <BindingRow bindings={groupBindings(g.overloads)} cls={cls} />
       {g.overloads.map((m, i) => (
         <div key={m.id} id={i > 0 ? m.id : undefined} className={styles.overload}>
           <Signature m={m} base={base} />
@@ -249,6 +266,7 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
       { value: s.title, id: s.id, level: 2 },
       ...s.groups.map((g) => ({ value: `<code>${escapeHtml(g.name)}</code>`, id: g.id, level: 3 })),
     ]),
+    ...(c.extras?.length ? [{ value: 'Only in the bindings', id: 'bindings-only', level: 2 }] : []),
   ];
 
   return (
@@ -310,6 +328,14 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
                           </dd>
                         </>
                       )}
+                      {LANGS.filter((l) => c.bindings?.[l]).map((l) => (
+                        <React.Fragment key={l}>
+                          <dt>{LANG_LABEL[l]}</dt>
+                          <dd>
+                            <code>{c.bindings![l]}</code>
+                          </dd>
+                        </React.Fragment>
+                      ))}
                       {c.aliases && (
                         <>
                           <dt>Also as</dt>
@@ -360,10 +386,32 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
                         {s.title}
                       </Heading>
                       {s.groups.map((g) => (
-                        <Group key={g.id} g={g} base={base} />
+                        <Group key={g.id} g={g} base={base} cls={c.bindings} />
                       ))}
                     </section>
                   ))}
+
+                  {c.extras && c.extras.length > 0 && (
+                    <section>
+                      <Heading as="h2" id="bindings-only">
+                        Only in the bindings
+                      </Heading>
+                      <p className={styles.extrasNote}>
+                        {c.kind === 'namespace'
+                          ? 'Functions the Python, JavaScript or Lua modules add on top of the C++ API.'
+                          : 'Conveniences the bindings add, with no C++ member of the same name.'}
+                      </p>
+                      {LANGS.map((l) => {
+                        const list = c.extras!.filter((b) => b.lang === l);
+                        return list.length ? (
+                          <div key={l} className={styles.extrasLang}>
+                            <span className={styles.lang}>{LANG_LABEL[l]}</span>
+                            <BindingRow bindings={list} cls={c.bindings} />
+                          </div>
+                        ) : null;
+                      })}
+                    </section>
+                  )}
                 </article>
               </div>
               {toc.length > 0 && (

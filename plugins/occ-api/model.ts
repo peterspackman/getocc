@@ -19,6 +19,16 @@ export interface Param {
   doc?: Doc[];
 }
 
+export type Lang = 'py' | 'js' | 'lua';
+export type BindingKind = 'ctor' | 'method' | 'static' | 'property' | 'function';
+
+/** A name a C++ entity is bound to in Python (occpy), JavaScript (occjs) or Lua. */
+export interface Binding {
+  lang: Lang;
+  name: string;
+  kind: BindingKind;
+}
+
 export type MemberKind = 'function' | 'variable' | 'typedef' | 'enum' | 'define' | 'other';
 
 export interface Member {
@@ -39,6 +49,8 @@ export interface Member {
   brief: Doc[];
   details: Doc[];
   returns?: Doc[];
+  /** Set on the first overload of a name only */
+  bindings?: Binding[];
   line: number;
 }
 
@@ -62,6 +74,10 @@ export interface Compound {
   line?: number;
   /** Other qualified names the same class is reachable by (using-declarations) */
   aliases?: string[];
+  /** The class's name in each language: "occpy.Wavefunction", "Module.Wavefunction", "occ.Wavefunction" */
+  bindings?: Partial<Record<Lang, string>>;
+  /** Bound names with no C++ member of their own (convenience lambdas) */
+  extras?: Binding[];
 }
 
 export interface ApiModel {

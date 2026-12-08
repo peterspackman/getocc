@@ -10,6 +10,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { readdirSync } from 'node:fs';
+import { attachBindings, scanBindings, type Scan } from '../plugins/occ-api/bindings';
 import { extractApi } from '../plugins/occ-api/extract';
 import { serializeModel } from '../plugins/occ-api/serialize';
 
@@ -33,14 +35,14 @@ try {
   mkdirSync(src);
   if (existsSync(join(repo, '.git'))) {
     console.log(`headers: ${repo} @ ${tag}`);
-    const archive = execFileSync('git', ['-C', repo, 'archive', tag, 'include'], { maxBuffer: 1 << 30 });
+    const archive = execFileSync('git', ['-C', repo, 'archive', tag, 'include', 'src/python', 'src/js', 'src/lua'], { maxBuffer: 1 << 30 });
     execFileSync('tar', ['-x', '-C', src], { input: archive });
   } else {
     const url = `https://codeload.github.com/peterspackman/occ/tar.gz/refs/tags/${tag}`;
     console.log(`headers: ${url}`);
     const tarball = join(work, 'occ.tar.gz');
     execFileSync('curl', ['-fsSL', '--retry', '3', '-o', tarball, url]);
-    execFileSync('tar', ['-xzf', tarball, '-C', src, '--strip-components=1', '--include=*/include/*']);
+    execFileSync('tar', ['-xzf', tarball, '-C', src, '--strip-components=1', '--include=*/include/*', '--include=*/src/python/*', '--include=*/src/js/*', '--include=*/src/lua/*']);
   }
   if (!existsSync(join(src, 'include/occ'))) fail(`no include/occ in ${tag}`);
 
@@ -75,6 +77,17 @@ try {
 
   t = performance.now();
   const model = extractApi(xml, tag.replace(/^v/, ''));
+  const scans: Scan[] = [];
+  for (const [dir, lang] of [['python', 'py'], ['js', 'js'], ['lua', 'lua']] as const) {
+    const d = join(src, 'src', dir);
+    if (!existsSync(d)) continue;
+    for (const f of readdirSync(d).filter((f) => f.endsWith('.cpp')).sort()) {
+      scans.push(scanBindings(readFileSync(join(d, f), 'utf8'), lang, f));
+    }
+  }
+  const r = attachBindings(model, scans);
+  console.log(`bindings: ${r.classes} classes, ${r.members} members, ${r.extras} extras; unresolved: ${r.unresolvedClasses.length} classes, ${r.unresolvedFunctions.length} functions`);
+  if (process.env.VERBOSE) console.log({ classes: r.unresolvedClasses, functions: r.unresolvedFunctions });
   const text = serializeModel(model);
   mkdirSync(join(root, 'plugins/occ-api/data'), { recursive: true });
   writeFileSync(out, text);

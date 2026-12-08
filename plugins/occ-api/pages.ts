@@ -1,6 +1,6 @@
 // Pure helpers shared by the plugin (Node) and the page template (browser).
 
-import type { Compound, Doc, Member } from './model';
+import type { Binding, Compound, Doc, Lang, Member } from './model';
 
 /** URL of a compound page: the occ namespace is the reference's home page. */
 export function pagePath(id: string, base = '/api'): string {
@@ -121,3 +121,39 @@ export function plainText(docs: Doc[] | undefined): string {
 
 // Paragraph-level elements are joined with a space; inline content is not.
 const d0 = (docs: Doc[]) => (docs.some((d) => typeof d !== 'string' && (d[0] === 'p' || d[0] === 'li')) ? ' ' : '');
+
+// --- Bindings ------------------------------------------------------------------------------
+
+export const LANG_LABEL: Record<Lang, string> = { py: 'Python', js: 'JavaScript', lua: 'Lua' };
+export const LANGS: Lang[] = ['py', 'js', 'lua'];
+
+/** How a bound name is used: "wfn.mulliken_charges()" style, without the object. */
+export function bindingUsage(b: Binding, cls?: Partial<Record<Lang, string>>): string {
+  const owner = cls?.[b.lang] ?? '';
+  switch (b.kind) {
+    case 'ctor':
+      return `${b.lang === 'js' ? 'new ' : ''}${owner || b.name}()`;
+    case 'static':
+      return `${owner ? `${owner}.` : ''}${b.name}()`;
+    case 'method':
+      return `${b.lang === 'lua' ? ':' : '.'}${b.name}()`;
+    case 'property':
+      return `.${b.name}`;
+    case 'function':
+      return `${b.name}()`;
+  }
+}
+
+/** Bindings of every overload in a group, in language order, without repeats. */
+export function groupBindings(members: Member[]): Binding[] {
+  const seen = new Set<string>();
+  const out: Binding[] = [];
+  for (const b of members.flatMap((m) => m.bindings ?? [])) {
+    const key = `${b.lang}:${b.kind}:${b.name}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(b);
+    }
+  }
+  return out.sort((a, b) => LANGS.indexOf(a.lang) - LANGS.indexOf(b.lang));
+}

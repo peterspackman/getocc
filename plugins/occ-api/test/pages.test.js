@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { extractApi } from '../extract';
-import { buildSidebar, memberSections, pagePath, plainText } from '../pages';
+import { bindingUsage, buildSidebar, groupBindings, memberSections, pagePath, plainText } from '../pages';
 
 const model = extractApi(join(import.meta.dir, 'fixtures/xml'), '0.10.0');
 
@@ -64,5 +64,27 @@ describe('buildSidebar', () => {
 describe('plainText', () => {
   test('flattens markup', () => {
     expect(plainText(model.compounds['occ/core/Element'].members[0].brief)).toBe('Construct an Element from its symbol or name.');
+  });
+});
+
+describe('bindingUsage', () => {
+  const cls = { py: 'occpy.Wavefunction', js: 'Module.Wavefunction', lua: 'occ.Wavefunction' };
+  test.each([
+    [{ lang: 'py', name: 'Wavefunction', kind: 'ctor' }, 'occpy.Wavefunction()'],
+    [{ lang: 'js', name: 'Wavefunction', kind: 'ctor' }, 'new Module.Wavefunction()'],
+    [{ lang: 'js', name: 'fromFchk', kind: 'static' }, 'Module.Wavefunction.fromFchk()'],
+    [{ lang: 'py', name: 'mulliken_charges', kind: 'method' }, '.mulliken_charges()'],
+    [{ lang: 'lua', name: 'mulliken_charges', kind: 'method' }, ':mulliken_charges()'],
+    [{ lang: 'js', name: 'atoms', kind: 'property' }, '.atoms'],
+    [{ lang: 'lua', name: 'occ.distance', kind: 'function' }, 'occ.distance()'],
+  ])('%o -> %s', (b, expected) => {
+    expect(bindingUsage(b, cls)).toBe(expected);
+  });
+
+  test('group bindings are merged across overloads, in language order', () => {
+    const m = (bindings) => ({ bindings });
+    expect(
+      groupBindings([m([{ lang: 'lua', name: 'f', kind: 'method' }, { lang: 'py', name: 'f', kind: 'method' }]), m([{ lang: 'py', name: 'f', kind: 'method' }])]).map((b) => b.lang),
+    ).toEqual(['py', 'lua']);
   });
 });
