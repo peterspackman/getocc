@@ -4,7 +4,10 @@
 import createOccCliModule from '../dist/occ.js';
 
 self.onmessage = async function (e) {
-  const { command, cwd, files } = e.data;
+  // `args` (an argv array) wins over `command` (split on whitespace), so the
+  // terminal can pass quoted arguments through intact. `dirs` lists
+  // directories to create even if empty, so `cwd` can be one.
+  const { command, args: argv, cwd, dirs, files } = e.data;
 
   let Module;
   try {
@@ -64,6 +67,14 @@ self.onmessage = async function (e) {
       }
     }
 
+    for (const dir of dirs ?? []) {
+      try {
+        Module.FS.mkdirTree(dir);
+      } catch (e) {
+        // Already there
+      }
+    }
+
     // Set working directory
     if (cwd) {
       try {
@@ -78,7 +89,7 @@ self.onmessage = async function (e) {
     // main() runs on its own thread: runMain resolves with its exit status
     // once it has finished (non-zero included), and rejects if occ aborts.
     // This module is then done; the next command gets a fresh one.
-    const args = command.split(/\s+/).filter((a) => a.length > 0);
+    const args = argv ?? command.split(/\s+/).filter((a) => a.length > 0);
     const exitCode = await Module.runMain(args);
 
     // Collect all files from filesystem to send back
