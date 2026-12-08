@@ -92,6 +92,8 @@ const config: Config = {
     // Dev server only: COOP/COEP headers so SharedArrayBuffer works for the
     // threaded WASM build. Production headers live in static/_headers.
     './plugins/headers-plugin.js',
+    // C++ API reference at /api, from plugins/occ-api/data (bun run gen:api).
+    './plugins/occ-api/index.ts',
   ],
 
   themeConfig: {

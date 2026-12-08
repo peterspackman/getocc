@@ -1,0 +1,229 @@
+/* Layout mirrors the docs pages (DocRoot): sidebar column, main column, TOC column. */
+
+.root {
+  display: flex;
+  width: 100%;
+  flex: 1 0 auto;
+}
+
+.sidebar {
+  display: none;
+}
+
+.main {
+  display: flex;
+  width: 100%;
+}
+
+@media (min-width: 997px) {
+  .sidebar {
+    display: block;
+    flex-shrink: 0;
+    width: var(--doc-sidebar-width, 300px);
+    margin-top: calc(-1 * var(--ifm-navbar-height));
+    border-right: 1px solid var(--ifm-toc-border-color);
+    clip-path: inset(0);
+  }
+
+  .sidebarViewport {
+    position: sticky;
+    top: 0;
+    height: 100%;
+    max-height: 100vh;
+  }
+
+  .main {
+    flex-grow: 1;
+    max-width: calc(100% - var(--doc-sidebar-width, 300px));
+  }
+
+  .content {
+    max-width: 75% !important;
+  }
+}
+
+@media (max-width: 996px) {
+  .tocCol {
+    display: none;
+  }
+}
+
+.toc {
+  position: sticky;
+  top: calc(var(--ifm-navbar-height) + 1rem);
+  max-height: calc(100vh - var(--ifm-navbar-height) - 2rem);
+  overflow-y: auto;
+}
+
+.toc code {
+  font-size: 0.8em;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+/* Header */
+
+.crumbs {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.85rem;
+  color: var(--occ-muted);
+  min-height: 1.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.crumbs a {
+  color: inherit;
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.kind {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--occ-muted);
+}
+
+.header {
+  margin-bottom: 1.25rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.facts dt {
+  color: var(--occ-muted);
+  font-weight: 400;
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Lists of namespaces and classes */
+
+.children {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: 0.35rem 1.25rem;
+}
+
+.children dt {
+  font-weight: 400;
+}
+
+.children dd {
+  margin: 0;
+  color: var(--occ-muted);
+}
+
+.children dd p {
+  margin: 0;
+}
+
+/* Members */
+
+.group {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--occ-line);
+  margin-top: 1rem;
+}
+
+.groupHeading {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.groupHeading code {
+  font-size: 1rem;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.overload + .overload {
+  margin-top: 1rem;
+}
+
+.signature {
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--occ-surface);
+  border: 1px solid var(--occ-line);
+}
+
+.signature code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+.signature a {
+  color: var(--ifm-color-primary);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.paramName {
+  color: var(--occ-muted);
+}
+
+.template {
+  color: var(--occ-muted);
+}
+
+.memberDocs > :last-child {
+  margin-bottom: 0;
+}
+
+.params {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  font-size: 0.9rem;
+}
+
+.params dt {
+  font-weight: 400;
+}
+
+.params dd {
+  margin: 0;
+}
+
+.params dd p {
+  margin: 0;
+}
+
+.returns {
+  font-size: 0.9rem;
+  margin-bottom: var(--ifm-paragraph-margin-bottom);
+}
+
+.returns p {
+  display: inline;
+}
+
+.returnsLabel {
+  color: var(--occ-muted);
+  margin-right: 0.5rem;
+}

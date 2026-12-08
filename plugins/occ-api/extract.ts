@@ -374,10 +374,18 @@ function member(ctx: Context, node: Node, anchor: string): Member {
   if (kind === 'enum') {
     m.enumValues = childrenOf(node, 'enumvalue').map((v) => ({
       name: textOf(child(v, 'name')).trim(),
-      brief: blocks(ctx, child(v, 'briefdescription')),
+      // Auto-brief stops at the first full stop ("i.e."), so join the details back on.
+      brief: joinParagraphs(blocks(ctx, child(v, 'briefdescription')), blocks(ctx, child(v, 'detaileddescription'))),
     }));
   }
   return m;
+}
+
+/** brief + details as one paragraph when both are single paragraphs. */
+function joinParagraphs(a: Doc[], b: Doc[]): Doc[] {
+  const isP = (d: Doc[]) => d.length === 1 && typeof d[0] !== 'string' && d[0][0] === 'p';
+  if (!isP(a) || !isP(b)) return [...a, ...b];
+  return [['p', null, ...squash([...(a[0] as DocElement).slice(2), ' ', ...(b[0] as DocElement).slice(2)] as Doc[])] as DocElement];
 }
 
 // --- Entry point --------------------------------------------------------------------------
