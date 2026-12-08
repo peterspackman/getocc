@@ -78,8 +78,6 @@ const config: Config = {
   // Keep this in sync with the katex version pulled in by rehype-katex
   // (node_modules/katex/package.json) and regenerate the integrity hash:
   //   curl -fsSL <href> | openssl dgst -sha384 -binary | openssl base64 -A
-  clientModules: ['./src/fonts.ts'],
-
   stylesheets: [
     {
       href: 'https://cdn.jsdelivr.net/npm/katex@0.16.45/dist/katex.min.css',

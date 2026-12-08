@@ -1,3 +1,43 @@
+.gallery {
+  width: 100%;
+}
+
+/* Tabs: plain words, the current one underlined. No pills, no boxes. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.tab,
+.option {
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--occ-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  color: var(--occ-ink);
+  border-bottom-color: var(--ifm-color-primary);
+}
+
+.option[aria-checked='true'] {
+  color: var(--occ-ink);
+  border-bottom-color: var(--ifm-color-primary);
+}
+
+.tab:focus-visible,
+.option:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 3px;
+}
+
 .shape {
   position: relative;
   aspect-ratio: 1 / 1;
@@ -22,30 +62,24 @@
   gap: 1.25rem;
 }
 
-.option {
-  padding: 0 0 2px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--occ-muted);
-  font: inherit;
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
-
-.option[aria-checked='true'] {
+/* The command that made the picture, in the program's own type */
+.command {
+  margin: 0.75rem 0 0.25rem;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8125rem;
+  line-height: 1.45;
   color: var(--occ-ink);
+  overflow-wrap: break-word;
 }
 
-.option[aria-checked='true'][data-medium='water'] {
-  border-bottom-color: #2e7de9;
+.command span {
+  color: var(--occ-muted);
 }
 
-.option[aria-checked='true'][data-medium='vacuum'] {
-  border-bottom-color: #b15c00;
-}
-
-.option:focus-visible {
-  outline: 2px solid var(--ifm-color-primary);
-  outline-offset: 3px;
+.caption {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--occ-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }

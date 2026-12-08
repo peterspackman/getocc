@@ -18,12 +18,6 @@ function Hero(): ReactNode {
   return (
     <section className={styles.hero}>
       <div className={styles.heroCopy}>
-        <p className={styles.prompt} aria-label="Command">
-          <span className={styles.dollar} aria-hidden="true">
-            ${' '}
-          </span>
-          occ cg urea.cif -s water
-        </p>
         <Heading as="h1" className={styles.headline}>
           Open-source quantum chemistry for molecules and crystals
         </Heading>
@@ -44,13 +38,9 @@ function Hero(): ReactNode {
           </Link>
         </div>
       </div>
-      <figure className={styles.figure}>
+      <div className={styles.figure}>
         <HeroShape />
-        <figcaption className={styles.caption}>
-          Urea&apos;s predicted crystal shape, from the command above: lattice energy −128.4
-          kJ/mol, solubility log S = 0.48. About 4 s on a laptop. Drag to turn it.
-        </figcaption>
-      </figure>
+      </div>
     </section>
   );
 }

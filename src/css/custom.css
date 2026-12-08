@@ -2,20 +2,19 @@
  * OCC site theme.
  *
  * Palette: Tokyo Night Day (light) and Tokyo Night Storm (dark).
- * Type: IBM Plex Sans for text and Plex Mono for anything that is a command, a
- * filename, a coordinate or a number occ printed. Plex came out of engineering
- * documentation, which is what these pages are; it is self-hosted (src/fonts.ts).
+ * Type: the reader's own system faces — San Francisco, Segoe UI, Roboto — with
+ * ui-monospace for anything that is a command, a filename, a coordinate or a
+ * number OCC printed. No webfont download, and no flash of fallback text.
  *
  * The --occ-* tokens are shared by the interactive "cell" components under
  * src/components (Cell, InteractiveCommand, EditableFile, OutputSnippet, …).
  */
 
 :root {
-  --ifm-font-family-base: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
+  --ifm-font-family-base: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
-  --ifm-font-family-monospace: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
-    monospace;
-  --ifm-font-size-base: 106.25%;
+  --ifm-font-family-monospace: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
   --ifm-line-height-base: 1.6;
   --ifm-heading-font-weight: 600;
   --ifm-heading-line-height: 1.2;
@@ -150,11 +149,9 @@ a[target='_blank']::after {
   max-width: 72ch;
 }
 
-/* Commands in the navbar title read as the program's name */
 .navbar__title {
-  font-family: var(--ifm-font-family-monospace);
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 /* Breadcrumbs: drop the house icon, keep the trail */
