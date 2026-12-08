@@ -1,0 +1,150 @@
+---
+sidebar_label: elastic_fit, elastic
+sidebar_position: 9
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import SurfaceViewer from '@site/src/components/SurfaceViewer';
+import { urea } from './_inputs';
+import ElasticFitHelp from './_help/elastic_fit.md';
+import ElasticHelp from './_help/elastic.md';
+
+# `occ elastic_fit` / `occ elastic`
+
+Elastic constants from pair energies, then what they mean: moduli, sound speeds, and how
+stiffness varies with direction. `elastic_fit` turns the pairs from [`occ elat`](./elat)
+into a 6×6 tensor; `elastic` analyses any tensor, wherever it came from.
+
+```bash
+occ elastic_fit <elat_results.json> [options]     # → elastic_tensor.txt
+occ elastic --tensor <tensor.txt> [--crystal <cif>]
+```
+
+## From pair energies to a tensor
+
+Start with pair energies. GFN2-xTB is quickest:
+
+<InteractiveCommand
+  id="el-elat"
+  command="occ elat urea.cif -m gfn2"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['urea_elat_results.json']}
+/>
+
+<InteractiveCommand
+  id="el-fit"
+  command="occ elastic_fit urea_elat_results.json"
+  expectedOutputs={['elastic_tensor.txt']}
+/>
+
+```text
+Converted 2 molecules and 613 pairs from elat data
+Discarded 281 pairs with positive interaction energies (total: 121.440 kJ/mol)
+Lattice energy -382.282 kJ/(mole unit cells)
+Elastic constant matrix: (Units=GPa)
+   29.840   16.927   12.685    0.000    0.000    0.000
+            29.840   12.685    0.000    0.000   -0.000
+                     99.324    0.000    0.000   -0.000
+                              10.255    0.000    0.000
+                                       10.255   -0.000
+                                                30.678
+```
+
+Urea is tetragonal, and the tensor shows it: C11 = C22, C44 = C55. It's three times stiffer
+along c (C33 = 99 GPa), the direction of its hydrogen-bonded chains, than along a.
+
+The lattice energy here is per cell of two molecules, −191.1 kJ/mol each, against −134.9
+from `elat`. The difference is the 281 repulsive pairs `elastic_fit` drops.
+
+The model is coarse: each molecule becomes a point at its centre of mass, and each pair
+becomes a Lennard-Jones potential whose well depth is the pair's total energy and whose
+minimum sits at the pair's current separation. The crystal is therefore at equilibrium by
+construction. The tensor is the second derivative of the summed potentials with respect to
+strain, with the molecules allowed to relax as points:
+
+C = (D<sub>εε</sub> − D<sub>εi</sub> D<sub>ii</sub><sup>−1</sup> D<sub>iε</sub>) / V
+
+Only attractive pairs are used: a positive pair energy has no well to put a
+Lennard-Jones minimum in. occ says how many it dropped.
+
+| Option | |
+|---|---|
+| `-p lj` (default), `-p morse` | the pair potential. Use LJ. Morse gives every pair the same curvature, from the molecular masses rather than the pair energy, so hundreds of weak distant pairs each add full stiffness: C11 = 4174 GPa for these urea pairs |
+| `--include-positive` | keep repulsive pairs, as a purely repulsive term |
+| `--max-to-zero` | shift all pair energies so the highest is zero, then rescale the tensor to the original lattice energy |
+| `-t 298` | also compute phonons and the vibrational energy at that temperature |
+| `--mp-shrinking-factors 4` | k-point grid for the phonons |
+| `--animate-phonons` | write each mode as an xyz animation |
+| `-g urea.gulp` | write the coarse-grained crystal as GULP input |
+| `--export-pairs pairs.json` | write the minimal pair list `elastic_fit` reads, for use elsewhere |
+
+`occ elat urea.cif --elastic-fit` does both steps in one go.
+
+:::warning[0.10.0]
+`-s`/`--scale` is accepted and ignored.
+:::
+
+## Analysing a tensor
+
+<InteractiveCommand
+  id="el-analyse"
+  command="occ elastic --tensor elastic_tensor.txt --crystal urea.cif"
+  expectedOutputs={['elastic_youngs_modulus.ply', 'elastic_linear_compressibility.ply']}
+/>
+
+<SurfaceViewer
+  file="elastic_youngs_modulus.ply"
+  property="radius"
+  radial={{ label: "Young's modulus", unit: 'GPa' }}
+  tilt={[-1.0, 0, 0.6]}
+  height={340}
+/>
+
+```text
+Young's modulus (GPa)         Bulk modulus (GPa)          Shear modulus (GPa)
+Voigt    44.238               Voigt    27.067             Voigt    18.018
+Reuss    30.296               Reuss    22.208             Reuss    11.903
+Hill     37.326               Hill     24.637             Hill     14.960
+
+Acoustic velocities (density: 1.366 g/cm³)
+Scheme      V_s (m/s)  V_p (m/s)
+Hill             3309       5713
+```
+
+(Trimmed and rearranged; occ prints each table separately, Poisson's ratio too.) Voigt and
+Reuss are the upper and lower bounds for a polycrystal; Hill is their mean, and the usual
+number to quote. The face table gives Young's modulus normal to each face: 19.9 GPa for
+(1 0 0), 92.4 GPa for (0 0 1).
+
+The tensor file is the 6×6 Voigt matrix in GPa, whitespace-separated, all 36 numbers.
+That's what `elastic_fit` writes, and what most DFT codes print.
+
+`elastic` always writes one mesh per property, named `elastic_<property>.ply`: Young's
+modulus (and a reduced version), linear compressibility, minimum and maximum shear
+modulus, and minimum, maximum and average Poisson's ratio. In each, a vertex's distance
+from the centre is the value in that direction, so a sphere would mean isotropic.
+`--subdivisions` (default 5) sets how fine the sphere is.
+
+With `--crystal`, it also reports the moduli along the crystal's faces (up to
+`--max-surfaces`, default 20) and the acoustic velocities from the density.
+
+:::warning[0.10.0]
+`--scale` and `--json` are accepted and ignored: the meshes always have the property as
+their radius, and nothing is written as JSON.
+:::
+
+## All options
+
+<details>
+<summary><code>occ elastic_fit --help</code></summary>
+
+<ElasticFitHelp />
+
+</details>
+
+<details>
+<summary><code>occ elastic --help</code></summary>
+
+<ElasticHelp />
+
+</details>

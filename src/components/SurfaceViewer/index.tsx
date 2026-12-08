@@ -22,6 +22,9 @@ interface SurfaceViewerProps {
   height?: number;
   /** Euler angles (radians, XYZ) applied to the surface and the atoms, for a better first view */
   tilt?: [number, number, number];
+  /** For direction plots (occ elastic), where each vertex's distance from the origin is the
+   *  value: offer that distance as a property, with this label and unit. */
+  radial?: { label: string; unit?: string };
 }
 
 type RGB = [number, number, number];
@@ -124,7 +127,7 @@ function tiltXyz(text: string, tilt: [number, number, number]): string {
   return [lines[0], lines[1] ?? '', ...atoms].join('\n');
 }
 
-function SurfaceViewerContent({ file, xyz, property, properties, height = 420, tilt }: SurfaceViewerProps): React.ReactElement {
+function SurfaceViewerContent({ file, xyz, property, properties, height = 420, tilt, radial }: SurfaceViewerProps): React.ReactElement {
   const [vfsVersion, setVfsVersion] = useState(0);
   useEffect(() => vfsManager.subscribe(() => setVfsVersion((v) => v + 1)), []);
 
@@ -147,12 +150,18 @@ function SurfaceViewerContent({ file, xyz, property, properties, height = 420, t
       return;
     }
     try {
-      setMesh(parsePly(plyBytes));
+      const parsed = parsePly(plyBytes);
+      if (radial) {
+        const r = new Float32Array(parsed.positions.length / 3);
+        r.forEach((_, i) => (r[i] = Math.hypot(parsed.positions[3 * i], parsed.positions[3 * i + 1], parsed.positions[3 * i + 2])));
+        parsed.properties.radius = r;
+      }
+      setMesh(parsed);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [plyBytes]);
+  }, [plyBytes, radial?.label]);
 
   const options = useMemo(
     () => (mesh ? Object.keys(mesh.properties).filter(shown).filter((p) => !properties || properties.includes(p)) : []),
@@ -160,7 +169,8 @@ function SurfaceViewerContent({ file, xyz, property, properties, height = 420, t
   );
   const [selected, setSelected] = useState(property ?? 'none');
   const active = selected !== 'none' && mesh?.properties[selected] ? selected : 'none';
-  const info: PropertyInfo = INFO[active] ?? { label: active, scheme: 'ramp' };
+  const info: PropertyInfo =
+    active === 'radius' && radial ? { label: radial.label, unit: radial.unit, scheme: 'ramp' } : INFO[active] ?? { label: active, scheme: 'ramp' };
 
   const coloured = useMemo(() => {
     if (!mesh) return null;
@@ -192,7 +202,7 @@ function SurfaceViewerContent({ file, xyz, property, properties, height = 420, t
               <option value="none">nothing</option>
               {options.map((p) => (
                 <option key={p} value={p}>
-                  {INFO[p]?.label ?? p}
+                  {p === 'radius' && radial ? radial.label : INFO[p]?.label ?? p}
                 </option>
               ))}
             </select>
@@ -201,7 +211,7 @@ function SurfaceViewerContent({ file, xyz, property, properties, height = 420, t
       </div>
       <div className={styles.stage} style={{ height }}>
         {coloured ? (
-          <MolView xyz={xyzText} surfaceMeshes={meshes} width="100%" height="100%" chrome={false} />
+          <MolView xyz={xyzText} surfaceMeshes={meshes} width="100%" height="100%" chrome={false} fitPadding={1.15} />
         ) : (
           <div className={styles.placeholder}>{error ?? `Run the command above to make ${file}.`}</div>
         )}

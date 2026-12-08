@@ -203,7 +203,7 @@ occ ropt urea.cif                                                # → urea_opt.
 occ ropt urea.cif --optimize-cell --write-elastic tensor.txt     # relax the cell too
 ```
 
-### `elastic_fit`
+### [`elastic_fit`](./elastic)
 
 Fits an elastic tensor to the pair energies from `elat`.
 
@@ -212,7 +212,7 @@ occ elastic_fit urea_elat_results.json
 occ elat urea.cif --elastic-fit           # in one go: uses more pairs, so the numbers differ
 ```
 
-### `elastic`
+### [`elastic`](./elastic#analysing-a-tensor)
 
 Analyses an elastic tensor: Young's, bulk and shear moduli, and meshes showing how they
 vary with direction.
