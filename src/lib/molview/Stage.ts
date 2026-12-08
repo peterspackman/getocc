@@ -63,6 +63,8 @@ export class ViewerStage {
   private animationId: number | null = null;
   private resizeObserver: ResizeObserver;
   private frustumSize = 20;
+  /** View width as a multiple of the content's largest dimension when fitting. */
+  fitPadding = 1.4;
   private needsRender = true;
   private _projectionMode: ProjectionMode = "orthographic";
   private _sceneBoundsDirty = true;
@@ -474,7 +476,7 @@ export class ViewerStage {
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z);
 
-    this.frustumSize = maxDim * 1.4;
+    this.frustumSize = maxDim * this.fitPadding;
 
     const parent = this.renderer.domElement.parentElement;
     const rect = parent?.getBoundingClientRect() ?? { width: 800, height: 600 };

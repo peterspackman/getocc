@@ -74,6 +74,8 @@ export interface MolViewProps {
    *  nested inside a wrapper that already provides its own card chrome
    *  (avoids double borders). Default true. */
   chrome?: boolean;
+  /** View width as a multiple of the content's size when fitting (default 1.4; smaller fills more) */
+  fitPadding?: number;
   className?: string;
 }
 
@@ -138,6 +140,7 @@ function MolViewInner(props: MolViewProps): React.ReactElement {
     if (!canvasRef.current) return;
     try {
       const stage = new ViewerStage(canvasRef.current);
+      if (props.fitPadding) stage.fitPadding = props.fitPadding;
       const surfaceRoot = new THREE.Group();
       const pointCloudRoot = new THREE.Group();
       stage.add(surfaceRoot);

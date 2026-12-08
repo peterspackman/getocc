@@ -4,7 +4,7 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import InteractiveCommand from '@site/src/components/InteractiveCommand';
-import HeroShape from '@site/src/components/HeroShape';
+import ExamplePlate from '@site/src/components/ExamplePlate';
 
 import styles from './index.module.css';
 
@@ -17,15 +17,17 @@ H 0.0000000 -0.7632609 -0.4769676`;
 function Hero(): ReactNode {
   return (
     <section className={styles.hero}>
-      <div className={styles.heroCopy}>
-        <Heading as="h1" className={styles.headline}>
-          Open-source quantum chemistry for molecules and crystals
-        </Heading>
-        <p className={styles.lede}>
-          Hartree–Fock, DFT, GFN2-xTB and coupled cluster. Lattice energies, solvation, and the
-          shapes crystals grow into. One command-line program and C++ library, with Python and
-          JavaScript bindings.
-        </p>
+      <div className={styles.intro}>
+        <div>
+          <Heading as="h1" className={styles.headline}>
+            Open-source quantum chemistry for molecules and crystals
+          </Heading>
+          <p className={styles.lede}>
+            Hartree–Fock, DFT, GFN2-xTB and coupled cluster. Lattice energies, solvation, and the
+            shapes crystals grow into. One command-line program and C++ library, with Python and
+            JavaScript bindings.
+          </p>
+        </div>
         <div className={styles.actions}>
           <Link
             className="button button--primary button--lg"
@@ -38,9 +40,7 @@ function Hero(): ReactNode {
           </Link>
         </div>
       </div>
-      <div className={styles.figure}>
-        <HeroShape />
-      </div>
+      <ExamplePlate />
     </section>
   );
 }
