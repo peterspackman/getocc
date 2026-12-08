@@ -15,7 +15,6 @@ interface SolventSurfaceViewerProps {
 interface ParsedPoints {
   positions: [number[], number[], number[]];
   energies: number[];
-  neighbors: number[];
 }
 
 interface SurfaceData {
@@ -24,26 +23,27 @@ interface SurfaceData {
   structure?: StructureData;
 }
 
-type ColorMode = "uniform" | "energy" | "neighbor";
+type ColorMode = "uniform" | "energy";
 type SurfaceMode = "cds" | "coulomb" | "both";
 
 const BOHR_TO_ANG = 0.529177;
 
-function parsePointFile(text: string): ParsedPoints {
-  const lines = text.trim().split(/\r?\n/);
-  const n = parseInt(lines[0]);
-  const xs: number[] = [], ys: number[] = [], zs: number[] = [];
-  const energies: number[] = [], neighbors: number[] = [];
-  for (let i = 2; i < lines.length && i < n + 2; i++) {
-    const parts = lines[i].trim().split(/\s+/);
-    if (parts.length < 5) continue;
-    xs.push(parseFloat(parts[0]));
-    ys.push(parseFloat(parts[1]));
-    zs.push(parseFloat(parts[2]));
-    energies.push(parseFloat(parts[3]));
-    neighbors.push(parseInt(parts[4]));
-  }
-  return { positions: [xs, ys, zs], energies, neighbors };
+// One cavity from occ's <name>_<idx>_<solvent>_surface.json: positions are
+// [xs, ys, zs] in bohr, and energies a list of named per-point channels, each
+// [[value], ...] in Hartree. The channel named like the cavity is its own energy.
+interface SurfaceCavity {
+  name: string;
+  positions: [number[], number[], number[]];
+  energies: Array<{ name: string; values: number[][] }>;
+}
+
+function parseCavity(cavity: SurfaceCavity): ParsedPoints {
+  const [xs, ys, zs] = cavity.positions;
+  const channel = cavity.energies.find((e) => e.name === cavity.name) ?? cavity.energies[0];
+  return {
+    positions: [xs.map((x) => x * BOHR_TO_ANG), ys.map((y) => y * BOHR_TO_ANG), zs.map((z) => z * BOHR_TO_ANG)],
+    energies: channel ? channel.values.map((v) => v[0]) : [],
+  };
 }
 
 function SolventSurfaceViewerContent({
@@ -62,16 +62,19 @@ function SolventSurfaceViewerContent({
 
   useEffect(() => {
     const files = vfsManager.getFiles();
-    const basePath = surfaceFile.replace("_surface.json", "");
-    const baseFile = basePath.startsWith("/") ? basePath : "/" + basePath;
-    const cdsPath = `${baseFile}_cds.txt`;
-    const coulombPath = `${baseFile}_coulomb.txt`;
-    if (!files[cdsPath] || !files[coulombPath]) return;
+    const surfacePath = surfaceFile.startsWith("/") ? surfaceFile : "/" + surfaceFile;
+    if (!files[surfacePath]) return;
+    const baseFile = surfacePath.replace(/_surface\.json$/, "");
 
     try {
       const decoder = new TextDecoder();
-      const cds = parsePointFile(decoder.decode(files[cdsPath]));
-      const coulomb = parsePointFile(decoder.decode(files[coulombPath]));
+      const surface = JSON.parse(decoder.decode(files[surfacePath]));
+      const cavities: SurfaceCavity[] = surface.cavities ?? [];
+      const cdsCavity = cavities.find((c) => c.name === "cds");
+      const coulombCavity = cavities.find((c) => c.name === "coulomb");
+      if (!cdsCavity || !coulombCavity) return;
+      const cds = parseCavity(cdsCavity);
+      const coulomb = parseCavity(coulombCavity);
 
       let structure: StructureData | undefined;
       const wfPath = `${baseFile}.owf.json`;
@@ -103,7 +106,7 @@ function SolventSurfaceViewerContent({
     if (surfaceMode === "cds" || surfaceMode === "both") {
       clouds.push({
         positions: data.cds.positions,
-        values: colorMode === "energy" ? data.cds.energies : colorMode === "neighbor" ? data.cds.neighbors : undefined,
+        values: colorMode === "energy" ? data.cds.energies : undefined,
         mode: colorMode,
         baseColor: [0.0, 0.5, 1.0],
         pointSize,
@@ -112,7 +115,7 @@ function SolventSurfaceViewerContent({
     if (surfaceMode === "coulomb" || surfaceMode === "both") {
       clouds.push({
         positions: data.coulomb.positions,
-        values: colorMode === "energy" ? data.coulomb.energies : colorMode === "neighbor" ? data.coulomb.neighbors : undefined,
+        values: colorMode === "energy" ? data.coulomb.energies : undefined,
         mode: colorMode,
         baseColor: [1.0, 0.35, 0.0],
         pointSize,
@@ -123,7 +126,7 @@ function SolventSurfaceViewerContent({
 
   const hasData = data !== null;
   const surfaceOpts: Array<[SurfaceMode, string]> = [["cds", "CDS"], ["coulomb", "Coulomb"], ["both", "Both"]];
-  const colorOpts: Array<[ColorMode, string]> = [["uniform", "Uniform"], ["energy", "Energy"], ["neighbor", "Neighbor"]];
+  const colorOpts: Array<[ColorMode, string]> = [["uniform", "Uniform"], ["energy", "Energy"]];
 
   return (
     <div className={styles.container} style={{ width, height }}>
