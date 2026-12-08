@@ -269,6 +269,17 @@ function InteractiveCommandContent({
 
   const inputs = Object.keys(inputFiles);
   const producedPaths = Object.keys(produced);
+  // Files written into subdirectories (elat/cg dimer caches, say) can run to hundreds:
+  // list top-level files individually and each directory as one chip.
+  const topLevelPaths = producedPaths.filter((path) => !displayName(path).includes('/'));
+  const producedDirs = new Map<string, number>();
+  for (const path of producedPaths) {
+    const name = displayName(path);
+    const slash = name.indexOf('/');
+    if (slash < 0) continue;
+    const dir = name.slice(0, slash + 1);
+    producedDirs.set(dir, (producedDirs.get(dir) ?? 0) + 1);
+  }
   const showExpected = producedPaths.length === 0 && expectedOutputs.length > 0;
   const showFiles = inputs.length > 0 || producedPaths.length > 0 || showExpected;
 
@@ -339,9 +350,14 @@ function InteractiveCommandContent({
                 →
               </span>
             )}
-            {producedPaths.map((path) => (
+            {topLevelPaths.map((path) => (
               <Chip key={path} onClick={() => download(path)} title="Download">
                 {displayName(path)} <span aria-hidden="true">↓</span>
+              </Chip>
+            ))}
+            {[...producedDirs].map(([dir, count]) => (
+              <Chip key={dir} muted title="Kept in the in-browser filesystem for later commands">
+                {dir} ({count} {count === 1 ? 'file' : 'files'})
               </Chip>
             ))}
             {showExpected &&

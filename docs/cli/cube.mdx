@@ -20,7 +20,7 @@ The input is usually a wavefunction from [`occ scf`](./scf) or [`occ tb`](./tb).
 `.owf.json`, `.fchk` or `.molden`. A plain `.xyz` is enough for properties that only need the
 geometry.
 
-Run this first to make a wavefunction, then the block after it:
+Run this first to make a wavefunction. The other wavefunction blocks on this page use it.
 
 <InteractiveCommand
   id="cube-scf"
@@ -65,8 +65,13 @@ from. Multiply it by ρ if you want an energy density.
 
 ## Orbitals
 
+<InteractiveCommand
+  id="cube-homo"
+  command="occ cube water.owf.json mo --orbital homo -n 50 -o homo.cube"
+  expectedOutputs={['homo.cube']}
+/>
+
 ```bash
-occ cube water.owf.json mo --orbital homo -n 50 -o homo.cube
 occ cube water.owf.json mo --orbital lumo+1 -n 50 -o lumo1.cube
 occ cube water.owf.json mo --orbital 3 -n 50 -o mo3.cube        # 1-based: the third MO
 occ cube cation.owf.json mo beta --orbital lumo -n 50 -o b.cube # UHF: pick a spin
@@ -98,7 +103,14 @@ and the step stretched to fit. Give `--da` and the step is kept instead.
 occ cube water.owf.json density --adaptive -o density.cube
 ```
 
-For water that's a 90 × 104 × 94 grid (about 12 MB), in under half a second.
+For water that's about a 100 × 100 × 90 grid (12 MB). That's under half a second natively, but
+closer to 30 s in the browser. Fixing the point count is faster, and is usually all you need:
+
+<InteractiveCommand
+  id="cube-adaptive"
+  command="occ cube water.owf.json density --adaptive -n 50 -o density.cube"
+  expectedOutputs={['density.cube']}
+/>
 
 ## Points instead of a grid
 
@@ -110,9 +122,12 @@ For water that's a 90 × 104 × 94 grid (about 12 MB), in under half a second.
 0.0 0.0 6.0
 ```
 
-```bash
-occ cube water.owf.json esp --points pts.txt -o esp.txt
-```
+<InteractiveCommand
+  id="cube-points"
+  command="occ cube water.owf.json esp --points pts.txt -o esp.txt"
+  inputFiles={{ 'pts.txt': '2\n0.0 0.0 3.0\n0.0 0.0 6.0\n' }}
+  expectedOutputs={['esp.txt']}
+/>
 
 The output is the count again, then `x y z value` per line. Grid options are ignored.
 

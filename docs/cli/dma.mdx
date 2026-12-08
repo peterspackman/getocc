@@ -20,7 +20,7 @@ occ dma <wavefunction> [options]
 The wavefunction can be `.owf.json`, `.fchk` or `.molden`, from any SCF in occ, including
 unrestricted, ECP and GFN2-xTB. All three formats give identical results.
 
-Run this first to make a wavefunction, then the block after it:
+Run this first to make a wavefunction. The other live blocks on this page use it.
 
 <InteractiveCommand
   id="dma-scf"
@@ -38,8 +38,13 @@ Run this first to make a wavefunction, then the block after it:
 
 ```bash
 occ dma water.owf.json                    # → dma.punch
-occ dma water.owf.json --max-rank=2 -p water.punch --json water_dma.json
 ```
+
+<InteractiveCommand
+  id="dma-rank2"
+  command="occ dma water.owf.json --max-rank=2 -p water.punch --json water_dma.json"
+  expectedOutputs={['water.punch', 'water_dma.json']}
+/>
 
 This is Stone's DMA, in the GDMA-2 style:
 - Products of tight primitives (exponent sum above `--switch`, default 4) are expanded
@@ -118,18 +123,22 @@ The punch file, log and JSON all use that frame. `--write-oriented-xyz` saves th
 geometry (`oriented.xyz`), and `--write-axis-file` saves a NEIGHCRYS-style axis definition
 (`molecule.mols`).
 
-```bash
-occ dma water.owf.json --axis-method=nc --axis-atoms 0 1 2 --write-axis-file --write-oriented-xyz
-```
+<InteractiveCommand
+  id="dma-axes"
+  command="occ dma water.owf.json --axis-method=nc --axis-atoms 0 1 2 --write-axis-file --write-oriented-xyz"
+  expectedOutputs={['dma.punch', 'molecule.mols', 'oriented.xyz']}
+/>
 
 The `.mols` file always describes an `nc`-style frame from atoms 0, 1 and 2. It only matches the
 multipoles when you used `--axis-method=nc` with those atoms.
 
 ## Force-field input for `ropt`
 
-```bash
-occ dma water.owf.json --write-csp-input water_ff.json --csp-force-field w99
-```
+<InteractiveCommand
+  id="dma-csp"
+  command="occ dma water.owf.json --write-csp-input water_ff.json --csp-force-field w99"
+  expectedOutputs={['water_ff.json']}
+/>
 
 This writes occ's own force-field JSON: the multipoles plus Buckingham repulsion–dispersion
 parameters (`w99`, `fit`, `williams-de`, or `none`). It's the molecule half of an

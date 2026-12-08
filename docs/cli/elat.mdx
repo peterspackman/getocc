@@ -43,6 +43,13 @@ Times are on 8 threads. The `ce-1p` and `ce-2p` variants also come with ωB97M-V
 the monomer densities: Coulomb, exchange, repulsion, polarisation and dispersion, with each term
 scaled by a fitted factor. For `ce-b3lyp` the factors are 1.057, 0.618, 0.618, 0.740 and 0.871.
 
+<InteractiveCommand
+  id="elat-gfn2"
+  command="occ elat urea.cif -m gfn2"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['urea_elat_results.json']}
+/>
+
 **`gfn2`** gives only a total per pair, so the component columns print zero. `--xtb` does the
 same as `-m gfn2`, and overrides any `-m` you also give.
 

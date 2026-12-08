@@ -64,14 +64,23 @@ occ tb ch3.xyz --multiplicity=2          # open shell (spin-unrestricted)
 ```
 
 **Solvent.** With `-s`, occ runs the SCC twice, gas phase then solvated, and prints the
-difference split into electrostatic and CDS parts:
+difference:
+
+<InteractiveCommand
+  id="tb-solvent"
+  command="occ tb water.xyz -s water"
+  inputFiles={{ 'water.xyz': water }}
+/>
 
 ```text
 Solvation: SMD-xtb(solvent='water', eps=78.355)
-  dG(solv)          :    -23.032 kJ/mol (-5.505 kcal/mol)
-    electrostatic   :    -31.877 kJ/mol
-    CDS             :      6.186 kJ/mol
+  dG(solv)          :    -23.577 kJ/mol (-5.635 kcal/mol)
+    electrostatic   :    -32.409 kJ/mol
+    CDS             :      6.072 kJ/mol
 ```
+
+The two parts don't add up to dG(solv). `electrostatic` is the solute–continuum interaction
+alone; the missing +2.8 kJ/mol is the cost of polarising the solute.
 
 The reaction field is driven by the full CAMM multipoles, not just the charges. Solvent names
 are the same 179 SMD solvents as [`occ scf`](./scf#solvent). The wavefunction written is the
