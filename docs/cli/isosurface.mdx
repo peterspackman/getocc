@@ -47,9 +47,9 @@ quantum chemistry needed. It's quick, and close to the real density surface.
 | `orbital`, `mo` | \|ψ\|² of one orbital | wavefunction |
 | `crystal_void`, `void` | promolecule density over the whole crystal | CIF |
 
-The default isovalue is 0.02 au for everything except Hirshfeld surfaces, which are always
-the 0.5 contour (in 0.10.0 the log still says 0.02; ignore it). That's a tight surface for densities; 0.002 au is the usual choice for a
-molecular envelope or a void. Give several (`--isovalue 0.002 0.02`) and you get one file
+The default isovalue is 0.02 au. That's a tight surface for densities; 0.002 au is the
+usual choice for a molecular envelope or a void. Hirshfeld surfaces ignore the isovalue and
+are always the 0.5 contour (in 0.10.0 the log still says 0.02; ignore it). Give several (`--isovalue 0.002 0.02`) and you get one file
 each: `surface0.ply`, `surface1.ply`, …
 
 ## Hirshfeld surfaces
@@ -131,8 +131,8 @@ With `-w`, occ can draw the real electron density and put the ESP on it.
 
 <SurfaceViewer file="water_esp.ply" xyz="water.xyz" property="esp" height={320} />
 
-`--properties` adds to the defaults: `esp`, `electron_density`, `deformation_density`,
-`spin_density`, `promolecule_density`, plus any of the geometric ones above. The
+`--properties` adds to the defaults (the geometric ones above): `esp`, `electron_density`,
+`deformation_density`, `spin_density`, `promolecule_density`. The
 wavefunction can also be the geometry: `occ isosurface water.owf.json --kind rho` works.
 
 If the wavefunction was computed in a different frame, `--wfn-rotation` (9 numbers, row

@@ -14,7 +14,7 @@ Nothing to install; it's in the `occ` binary.
 ```bash
 occ lua script.lua water.xyz methane.xyz   # extra arguments land in `arg`
 occ lua < script.lua                       # no script: read it from stdin
-occ lua -e 'n = 3' script.lua              # run a statement first (repeatable)
+occ lua script.lua -e 'n = 3'              # run a statement first (repeatable)
 ```
 
 The browser build doesn't include `lua`, so there are no live blocks on this page.
@@ -48,7 +48,7 @@ end
 
 ```text
 $ occ lua energies.lua water.xyz methane.xyz --verbosity=0
-water.xyz    -76.359834 Eh  charges -0.297 +0.149 +0.149
+water.xyz    -76.359780 Eh  charges -0.290 +0.144 +0.146
 methane.xyz  -40.488602 Eh  charges -0.109 +0.027 +0.027 +0.027 +0.027
 ```
 
@@ -89,7 +89,7 @@ each structure its own file.
 
 ```text
 $ occ lua -e 'help(occ.load_molecule("water.xyz"))' --verbosity=0 < /dev/null
-<Molecule H2O @[0.00000, 0.00000, 0.05253]>
+<Molecule H2O @[-0.66640, -0.00005, 0.00848]>
 type      : Molecule
 properties: (22)
   .asymmetric_molecule_idx
@@ -111,15 +111,16 @@ The names follow the Python bindings (`occpy`):
 - `.` for properties, `:` for methods: `mol.positions`, `mol:atoms()`, `wfn.mulliken_charges`.
 - Python's static constructors are free functions: `Wavefunction.from_fchk(path)` is
   `occ.Wavefunction_from_fchk(path)`.
-- Matrices are Eigen matrices, shared with C++ rather than copied, indexed from 1:
+- Matrices are Eigen matrices, indexed from 1:
   `mol.positions[1][j]` is x of atom j (3 × N, in Å). `:rows()`, `:cols()`, `pp(m)` to
   print, `m:to_table()` for a plain Lua table.
-- Only `occ.opt` (optimisers) is a submodule; everything else is flat in `occ`.
+- Apart from enums, only `occ.opt` (optimisers) is a submodule; everything else is flat in
+  `occ`.
 
-The occ repository has [about twenty examples](https://github.com/peterspackman/occ/tree/main/examples/lua),
-each paired with a Python version doing the same calculation: SCF, density fitting,
-geometry optimisation, transition states, NEB, cube files, isosurfaces, crystal growth,
-COSMO-RS, elastic constants.
+The occ repository has [19 Lua examples](https://github.com/peterspackman/occ/tree/v0.10.0/examples/lua),
+most with a Python twin doing the same calculation: SCF, density fitting, geometry
+optimisation, transition states, NEB, cube files, isosurfaces, crystal growth, COSMO-RS,
+elastic constants.
 
 ## All options
 
