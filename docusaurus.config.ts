@@ -122,9 +122,8 @@ const config: Config = {
           position: 'left',
           items: [
             {
-              label: 'C++ (Doxygen)',
-              href: 'pathname:///api/cpp/',
-              target: '_blank',
+              label: 'Reference: C++, Python, JS, Lua',
+              to: '/api',
             },
             {
               label: 'Python (occpy)',
@@ -166,7 +165,7 @@ const config: Config = {
       links: [
         {label: 'Docs', to: '/docs/intro'},
         {label: 'Commands', to: '/docs/cli/overview'},
-        {label: 'C++ API', href: 'pathname:///api/cpp/'},
+        {label: 'API reference', to: '/api'},
         {label: 'Python API', href: 'pathname:///api/python/occpy.html'},
         {label: 'JS playground', to: '/api-playground'},
         {label: 'PyPI', href: 'https://pypi.org/project/occpy/'},

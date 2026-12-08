@@ -256,7 +256,7 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
   const sections = memberSections(c);
   const namespaces = childSummaries.filter((k) => k.kind === 'namespace');
   const classes = childSummaries.filter((k) => k.kind !== 'namespace');
-  const title = c.id === 'occ' ? 'occ C++ API' : shortName(c.name);
+  const title = c.id === 'occ' ? 'occ API reference' : shortName(c.name);
   const header = c.file?.replace(/^include\//, '');
 
   const toc = [
@@ -270,7 +270,7 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
   ];
 
   return (
-    <Layout title={c.id === 'occ' ? 'C++ API' : `${c.name} | C++ API`} description={plainText(c.brief) || `${c.name} in the occ ${version} C++ API`}>
+    <Layout title={c.id === 'occ' ? 'API reference' : `${c.name} | API`} description={plainText(c.brief) || `${c.name} in the occ ${version} API: C++, Python, JavaScript and Lua`}>
       <div className={styles.root}>
         <aside className={clsx('theme-doc-sidebar-container', styles.sidebar)}>
           <div className={styles.sidebarViewport}>

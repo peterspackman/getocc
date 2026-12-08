@@ -102,7 +102,7 @@ function GetIt(): ReactNode {
           <dd>
             <Link href="https://github.com/peterspackman/occ">Source on GitHub</Link>
             <br />
-            <Link href="pathname:///api/cpp/">API reference</Link>
+            <Link to="/api">API reference</Link>
           </dd>
         </div>
       </dl>

@@ -24,7 +24,7 @@ export default function ApiPlayground(): ReactNode {
           </p>
           <p className={styles.note}>
             Experimental: the bindings are generated from OCC&apos;s C++ classes and are not a
-            settled API. The <Link href="pathname:///api/cpp/">C++ reference</Link> is the place to
+            settled API. The <Link to="/api">API reference</Link> is the place to
             understand what a class does; the index on the right is what this build actually
             exposes.
           </p>

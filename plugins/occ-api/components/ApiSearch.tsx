@@ -66,7 +66,7 @@ export default function ApiSearch() {
         className={styles.input}
         type="search"
         placeholder="Jump to a class or function  /"
-        aria-label="Search the C++ API"
+        aria-label="Search the API"
         aria-expanded={showList}
         aria-controls="api-search-results"
         aria-activedescendant={showList && hits[active] ? `api-hit-${active}` : undefined}
@@ -86,7 +86,7 @@ export default function ApiSearch() {
       {showList && (
         <ul id="api-search-results" className={styles.results} role="listbox">
           {!index && <li className={styles.empty}>Loading…</li>}
-          {index && hits.length === 0 && <li className={styles.empty}>Nothing in the C++ API matches “{query.trim()}”.</li>}
+          {index && hits.length === 0 && <li className={styles.empty}>Nothing in the API matches “{query.trim()}”.</li>}
           {hits.map((h, i) => (
             <li
               key={h.path}
