@@ -1,0 +1,90 @@
+---
+sidebar_label: dimers
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import { urea } from './_inputs';
+import DimersHelp from './_help/dimers.md';
+
+# `occ dimers`
+
+The molecular pairs in a crystal, out to some radius, sorted into symmetry-unique ones.
+It's the first step of [`elat`](./elat), on its own: no energies, just geometry.
+
+```bash
+occ dimers <crystal.cif> [-r RADIUS] [--json dimers.json]
+```
+
+<InteractiveCommand
+  id="dm-urea"
+  command="occ dimers urea.cif -r 6 --json dimers.json"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['dimers.json']}
+/>
+
+The radius is the closest atom–atom distance between the two molecules, not the
+distance between their centres (default 3.8 Å). At 6 Å, each urea has 36 neighbours, of
+9 unique kinds:
+
+| Dimer | Count | Nearest atoms (Å) | Centroids (Å) |
+|---|---|---|---|
+| 0 | 4 | 1.914 | 4.723 |
+| 1 | 2 | 2.086 | 4.686 |
+| 2 | 4 | 2.442 | 4.467 |
+| 3 | 2 | 3.647 | 7.894 |
+| 4 | 4 | 3.958 | 5.582 |
+| 5 | 8 | 5.159 | 7.288 |
+| 6 | 4 | 5.368 | 7.844 |
+| 7 | 4 | 5.466 | 8.281 |
+| 8 | 4 | 5.671 | 9.180 |
+
+The first two are N–H···O hydrogen bonds (H to O 1.9 and 2.1 Å). Dimer 3 shows why the
+radius uses nearest atoms: its centres are 7.9 Å apart, but it's a closer contact than
+dimers 4–8.
+
+## The JSON
+
+```text
+"symmetry unique molecules"  each with elements, positions (Å), asym/uc indices, cell shift
+"unit cell molecules"        the same, for every molecule in the cell
+"symmetry unique dimers"
+    "generation radius"      6.0
+    "unique dimers"          [{mol_a, mol_b, interaction_energy}, ...]
+    "neighbors"              one entry per unique molecule:
+        "dimers"             [{mol_a, mol_b, ...}, ...]   every neighbour, mol_a the central one
+        "unique dimer index" [0, 0, 0, 0, 1, 1, 2, ...]   which unique dimer each one is
+```
+
+`interaction_energy` is always 0 here; `elat` fills it in. Each molecule's `positions` is
+a list of `[x, y, z]`, one per atom. The table above comes from:
+
+```python
+import json, math
+d = json.load(open("dimers.json"))["symmetry unique dimers"]
+counts = {}
+for k in d["neighbors"][0]["unique dimer index"]:
+    counts[k] = counts.get(k, 0) + 1
+
+centroid = lambda m: [sum(c) / len(c) for c in zip(*m["positions"])]
+for i, u in enumerate(d["unique dimers"]):
+    a, b = u["mol_a"], u["mol_b"]
+    nearest = min(math.dist(p, q) for p in a["positions"] for q in b["positions"])
+    print(i, counts[i], round(nearest, 3), round(math.dist(centroid(a), centroid(b)), 3))
+```
+
+The neighbours, as coordinates, are what a Hirshfeld surface needs:
+[making the environment](./isosurface#making-the-environment) turns this file into xyz.
+
+:::warning[0.10.0]
+`--xyz` is accepted but writes nothing. `elat` does write each dimer, to
+`<name>_<model>_dimers/dimer_N.xyz`.
+:::
+
+## All options
+
+<details>
+<summary><code>occ dimers --help</code></summary>
+
+<DimersHelp />
+
+</details>
