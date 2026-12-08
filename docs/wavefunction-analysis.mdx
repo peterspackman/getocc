@@ -20,7 +20,7 @@ electronic structure using the specified method and atomic orbital basis.
 There's pretty much no end to the information we can extract from a wavefunction file, but some popular options are:
 - Computing the electron density (or visualising MOs) i.e. cube files or isosurfaces
 - Computing the electrostatic potential at some set of points
-- Poppulation analysis (e.g. Hirshfeld, or Distributed Multipole Analysis)
+- Population analysis (e.g. Hirshfeld, or Distributed Multipole Analysis)
 
 ## Input Molecule
 
@@ -94,7 +94,7 @@ H    1.241   -2.149    0.000`
 
 ## Generate the Wavefunction
 
-First, run the SCF calculation if you don't already have a wavefunction from the previous tutorial:
+Run this first. The blocks below all read its `input.owf.json`:
 
 <InteractiveCommand
   id="wf-scf"
@@ -114,7 +114,8 @@ Cube files store 3D volumetric data (electron density, electrostatic potential, 
 
 **Parameters:**
 - `density` - Property to calculate (electron density ρ(r))
-- `-n 50` - Grid resolution: 50×50×50 points (good default)
+- `-n 50` - 50 points per axis, at the default 0.2 bohr spacing. That makes a ~10 bohr box, fine for
+  water. For anything bigger, add `--adaptive` to stretch the grid over the whole molecule.
 - `-o density.cube` - Output filename
 
 The cube file should automatically appear as a blue isosurface overlaid on the molecule in 
@@ -131,13 +132,15 @@ You can calculate various 3D properties. Click the command above to edit and try
 **Common properties:**
 - `density` - Total electron density ρ(r)
 - `esp` - Electrostatic potential V(r)
-- `grad_rho` - Gradient of density ∇ρ(r)
-- `laplacian_rho` - Laplacian ∇²ρ(r)
+- `mo_density` - one orbital's density ψ² (pick it with `--orbital homo`)
+- `deformation_density` - density minus the promolecule (spherical atoms)
 
-**Grid resolution tips:**
-- `-n 30-40` - Quick preview (~100 KB)
-- `-n 50-60` - Good default (~450 KB)
-- `-n 80-100` - High quality (~1.8 MB)
+The [`occ cube` reference](./cli/cube#properties) has the full list.
+
+**File sizes (water):**
+- `-n 30` - ~350 KB
+- `-n 50` - ~1.6 MB
+- `-n 80` - ~6.7 MB
 
 ## Distributed Multipole Analysis (DMA)
 
@@ -152,7 +155,8 @@ DMA decomposes the electron density into multipole moments (charge, dipole, quad
 />
 
 **Parameters:**
-- `--max-rank 2` - Include up to quadrupole moments (rank 0=charge, 1=dipole, 2=quadrupole)
+- `--max-rank 2` - Include up to quadrupole moments (rank 0=charge, 1=dipole, 2=quadrupole). H stops at
+  dipoles by default; `--atom-limit H=2` changes that.
 - `-p dma.punch` - Output file in GDMA punch format
 
 ### Understanding the Output
@@ -169,9 +173,10 @@ DMA decomposes the electron density into multipole moments (charge, dipole, quad
 The output shows multipole moments for each atom in spherical harmonic form:
 
 **For each atom:**
-- **Position** (x, y, z in Angstroms) and radius (effective extent of multipoles)
+- **Position** (x, y, z in Angstroms) and radius (the site radius, used to split the diffuse density
+  between atoms: 0.65 Å, or 0.35 Å for H)
 - **Q00 (monopole)**: Net atomic charge in atomic units
-  - Oxygen: Q00 = -0.277 (negative, electron-rich)
+  - Oxygen: Q00 ≈ -0.29 (negative, electron-rich)
   - Hydrogens: Q00 ≈ +0.14 each (positive)
   - Sum should equal total molecular charge (0 for neutral)
 
@@ -183,23 +188,23 @@ The output shows multipole moments for each atom in spherical harmonic form:
   - Q20, Q21c, Q21s, Q22c, Q22s: Five quadrupole components
   - Describes ellipticity/asphericity of electron density
 
-**Total multipoles**: Sum of all atomic contributions relative to molecular origin
-- Used to verify convergence and check total molecular properties
-- Total Q00 should be zero for neutral molecules
+**Total multipoles**: everything summed about the origin (0, 0, 0) of the input coordinates
+- Total Q00 is the net charge, so zero here
+- The total dipole should match the one `occ scf` printed
 
 </OutputSnippet>
 
 **Higher ranks for accuracy:**
 - **Rank 2**: Good for most organic molecules
-- **Rank 4**: Better for highly polar/charged systems
-- **Rank 5+**: Diminishing returns, rarely needed
+- **Rank 4**: occ's default. Better for highly polar/charged systems
+- **Rank 5+**: needs `--atom-limit` too, since sites stop at 4 by default. Rarely worth it
 
-Higher order multipoles can be essential to reproduce some electrostatic interactions between molecules, but
-and beyond short range can be almost identical to the full QM electrostatic interactions - though they miss
-the short range charge density overlap contributions (so-called 'penetration' error).
+Higher order multipoles can be essential to reproduce some electrostatic interactions between molecules.
+Beyond short range they can be almost identical to the full QM electrostatics, though they miss the
+short range charge density overlap contributions (so-called 'penetration' error).
 
 :::tip
-You don't have to worry about it for point charges, but for higher order multipoles generally depend on their
+You don't have to worry about it for point charges, but higher order multipoles depend on their
 axis frame **and** origin. This makes computing them/using them pretty fiddly - which is no doubt part of the 
 reason they're not so widely used as point charges (also more terms, so slower to compute).
 :::
@@ -208,25 +213,38 @@ reason they're not so widely used as point charges (also more terms, so slower t
 
 Click the commands above to edit them and try:
 
-**Cube file properties:**
-```bash
-occ cube input.owf.json esp -n 50 -o density.cube        # Electrostatic potential
-occ cube input.owf.json density --orbital=homo -n 50 -o density.cube  # highest occupied molecular orbital (
-```
+**Electrostatic potential** (the viewer draws its 0.002 Hartree/e surface):
 
-**Grid resolution:**
-```bash
--n 30    # Fast, small file (~100 KB)
--n 50    # Good default (~450 KB)
--n 80    # High quality (~1.8 MB), might take an eternity for things like exact ESP
-```
+<InteractiveCommand
+  id="wf-esp"
+  command="occ cube input.owf.json esp -n 50 -o density.cube"
+  expectedOutputs={['density.cube']}
+/>
 
-**DMA rank:**
-```bash
---max-rank 0    # Charges only
---max-rank 2    # Up to quadrupole (good default)
---max-rank 4    # Higher accuracy for crystals
-```
+**The HOMO's density (ψ²):**
+
+<InteractiveCommand
+  id="wf-homo"
+  command="occ cube input.owf.json mo_density --orbital homo -n 50 -o density.cube"
+  expectedOutputs={['density.cube']}
+/>
+
+**A grid that fits the molecule.** `--adaptive` keeps the 50 points per axis but stretches the spacing
+to cover the whole density (try it with the benzene preset, where plain `-n 50` clips the hydrogens):
+
+<InteractiveCommand
+  id="wf-adaptive"
+  command="occ cube input.owf.json density -n 50 --adaptive -o density.cube"
+  expectedOutputs={['density.cube']}
+/>
+
+**DMA rank:** `--max-rank 0` gives charges only, and the same Q00 as rank 4 (occ's default):
+
+<InteractiveCommand
+  id="wf-dma0"
+  command="occ dma input.owf.json --max-rank 0 -p dma0.punch"
+  expectedOutputs={['dma0.punch']}
+/>
 
 ## Next Steps
 

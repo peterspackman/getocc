@@ -98,7 +98,8 @@ H2B H -0.14200 0.35800 -0.02800`}
 :::tip
 Unlike e.g. an `xyz` file for a molecule, it's a bit harder to reason about what might happen in your head
 when there are fractional coordinates, symmetry operations involved etc. So, I'd advise not to edit this one
-if you want chemically meaningful answers - though you can obviously paste in another CIF!
+if you want chemically meaningful answers - though you can obviously paste in another CIF! If you do, reload the page first: occ caches pair energies
+by file name and model, so a rerun on an edited `input.cif` quietly gives back the old numbers.
 :::
 
 ### Where to find CIF Files
@@ -120,22 +121,21 @@ energy is the sum of all pairwise intermolecular interaction energies in the cry
 <InteractiveCommand
   id="urea-elat-basic"
   command="occ elat input.cif --model ce-hf --radius 8"
-  expectedOutputs={['input_elat_results.json', 'input_dimers/dimer_0.xyz', 'input_dimers/dimer_1.xyz']}
+  expectedOutputs={['input_elat_results.json', 'input_ce-hf_dimers/']}
   highlights={[
-    { pattern: /Lattice energy.*?kJ\/mol/g, className: 'success', label: 'Lattice Energy' },
-    { pattern: /E_total\s+-?\d+\.\d+/g, className: 'warning', label: 'Pair Interaction Energy' },
-    { pattern: /E_coul\s+-?\d+\.\d+/g, className: 'info', label: 'Coulomb Energy' },
-    { pattern: /E_disp\s+-?\d+\.\d+/g, className: 'info', label: 'Dispersion Energy' }
+    { pattern: /Lattice energy.*?kJ\/mol/g, className: 'success', label: 'Lattice Energy' }
   ]}
 />
 
 **Parameters:**
 - `--model ce-hf` - Energy model (CrystalExplorer-HF using HF/3-21g wavefunctions - for quick calcs like this)
-- `--radius 8` - Include all molecules within 8 Å of the central molecule
+- `--radius 8` - stop adding pairs once the closest atoms are more than 8 Å apart. That keeps this example
+  quick; the default is 30 Å, and gives −129.6 instead of −129.7 kJ/mol here
 
 **Output:**
 - Energy results and decomposition printed to console
-- XYZ files for each unique dimer pair saved in `input_dimers/` directory
+- XYZ files for each unique pair, saved in `input_ce-hf_dimers/`. This doubles as occ's cache of pair
+  energies, so a rerun is nearly instant
 
 **Expected runtime**: From seconds to hours (varies by system size, energy model, and how many cores we throw at it)
 
@@ -150,7 +150,7 @@ energy is the sum of all pairwise intermolecular interaction energies in the cry
 The **lattice energy** shows the total stability of the crystal structure. The negative value indicates that the crystal is stable - energy is released when molecules come together to form the crystal.
 
 For urea the experimental $\Delta H_\text{sub} \approx 95-100 \text{kJ/mol}$
-Differences must come from a combination of errors in the approximation and ignoring vibrational effects (experimental error is almost almost certainly smaller than ours)!
+Differences must come from a combination of errors in the approximation and ignoring vibrational effects (experimental error is almost certainly smaller than ours)!
 
 </OutputSnippet>
 
@@ -167,15 +167,17 @@ This table shows all unique intermolecular interactions in the crystal.
 
 **Key columns:**
 - **Rn**: Nearest contact distance (Å) - shortest distance between atoms
-- **Rc**: Center-of-mass distance (Å)
+- **Rc**: Centre-of-mass distance (Å)
 - **Symop**: Symmetry operation relating the molecules
 - **E_tot**: Total interaction energy (kJ/mol) - **this is what matters!**
 
 The **most negative E_tot** value indicates the **strongest interaction**. Look for the row with the largest negative energy - this is typically a strong hydrogen bond that dominates the crystal packing.
 
+The component columns are the raw, *unscaled* energies, while E_tot is the scaled total (see below), so they won't add up to E_tot.
+
 Energy components breakdown:
 - **E_coul** (Coulomb): Electrostatic attraction/repulsion
-- **E_ex** (Exchange): Quantum mechanical stabilization
+- **E_ex** (Exchange): the attractive half of exchange–repulsion
 - **E_rep** (Repulsion): Pauli exclusion (always positive)
 - **E_pol** (Polarization): Induced dipole effects
 - **E_disp** (Dispersion): London/van der Waals forces
@@ -192,7 +194,7 @@ $$ E_{\text{tot}} = k_{\text{ele}} \times E_{\text{ele}} + k_{\text{pol}} \times
 
 Where:
 - $E_{\text{ele}}$ (electrostatic) =Coulomb interactions
-- $E_{\text{ex}}$ (exchange) = Hartree-Fock exchange interaction (stabilisation from avoiding pauli repulsion)
+- $E_{\text{ex}}$ (exchange) = the attractive exchange half of exchange–repulsion, from the monomer orbitals
 - $E_{\text{pol}}$ (polarization) = Induction energy from induced dipoles
 - $E_{\text{disp}}$ (dispersion) = London/van der Waals attraction
 - $E_{\text{rep}}$ (repulsion) = Pauli exclusion repulsion
@@ -207,7 +209,7 @@ Where:
 |-------|--------|-----------|:----------------:|:---------------:|:----------------:|:----------------:|:-----------------:|:--------:|
 | **ce-hf** | HF | 3-21g | 1.019 | 0.811 | 0.811 | 0.651 | 0.901 | No |
 | **ce-b3lyp** | B3LYP | 6-31G** | 1.057 | 0.618 | 0.618 | 0.740 | 0.871 | No |
-| **ce-1p** | any (default B3LYP) | def2-SVP | 1.0 | 0.779 | 0.779 | 0.779 | 1.0 | Yes |
+| **ce-1p** | B3LYP (or ωB97M-V via `ce-1p-wb97m-v`) | def2-SVP | 1.0 | 1.0 | 0.779 | 0.779 | 1.0 | Yes |
 
 </div>
 
@@ -217,22 +219,22 @@ Where:
 - **ce-1p**: Modern variant using XDM dispersion correction, better for polar systems, transferable across methods
 
 :::note
-The CE-1p model uses the Exchange-Dipole Moment (XDM) dispersion correction instead of what was basically a D2 dispersion + empirical scaling approach. For this model, $k_{\text{ex}} = k_{\text{rep}} = k_{\text{pol}}$ and both electrostatic and dispersion terms are unscaled ($k = 1.0$).
+The CE-1p model uses the exchange-hole dipole moment (XDM) dispersion correction instead of what was basically a D2 dispersion + empirical scaling approach. Only repulsion and polarisation are scaled, both by the same factor (0.779); everything else is unscaled. That's the "one parameter". The default model in `occ elat` is `ce-b3lyp`; the [`occ elat` reference](./cli/elat#models) lists the rest (`ce-2p`, `ce-5p`, `gfn2`).
 :::
 
 ### Visualizing and Analyzing Dimers
 
-The calculation above automatically created XYZ files for each unique dimer in the `input_dimers/` directory. You can now visualize and explore these structures:
+The calculation above automatically created XYZ files for each unique dimer in the `input_ce-hf_dimers/` directory. You can now visualize and explore these structures:
 
 <DimerViewer
-  directory="input_dimers"
+  directory="input_ce-hf_dimers"
   format="xyz"
   representation="ball+stick"
   height={400}
 />
 
 :::tip
-Visualize dimers in the viewer above to see the N-H···O hydrogen bond geometry. The short H···O contact and linear arrangement confirm this is the dominant interaction stabilizing the urea crystal.
+Visualize dimers in the viewer above to see the N-H···O hydrogen bond geometry. The strongest pair (`x,y,z±1`) isn't the one with the shortest contact: it's the head-to-tail chain along c, where the C=O accepts two N–H···O bonds.
 :::
 
 ## Physical Interpretation

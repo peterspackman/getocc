@@ -84,7 +84,7 @@ H    1.241   -2.149    0.000`
 
 **Understanding the XYZ format:**
 - **Line 1**: Number of atoms (3 for water)
-- **Line 2**: Comment line (commonly includes charge, multiplicity, or energy)
+- **Line 2**: Comment line. occ ignores it, so charge and multiplicity go on the command line (`--charge`, `--multiplicity`)
 - **Lines 3+**: Element symbol followed by Cartesian x, y, z coordinates in Angstroms
 
 Edit the coordinates and press Save — the viewer updates, and the next command picks up the new file.
@@ -114,8 +114,9 @@ The calculation will show SCF iterations converging to the final energy:
 The energy settles quickly, but that is not what convergence is judged on: the
 right-hand plot shows both error measures on a log scale, dropping several orders
 of magnitude before the SCF stops. `max|FDS-SDF|` is the DIIS error — how far the
-density and Fock matrices are from commuting — and it is the one that has to reach
-the threshold.
+density and Fock matrices are from commuting. The SCF stops when both are under
+threshold: |dE|/E < 10⁻⁶ and max|FDS-SDF| < 10⁻⁵. The commutator is usually the
+slower of the two.
 
 <OutputSnippet
   commandId="scf-input"
@@ -125,7 +126,7 @@ the threshold.
   maxLines={12}
 >
 
-Watch the **SCF iterations** converge - the energy (column 2) should stabilize and the error (column 3) should decrease as the calculation proceeds.
+Watch the **SCF iterations** converge - the energy (column 2) settles and max|FDS-SDF| (column 4) drops by a few orders of magnitude.
 
 </OutputSnippet>
 
@@ -139,7 +140,7 @@ Watch the **SCF iterations** converge - the energy (column 2) should stabilize a
 
 **Energy components:**
 - **nuclear.repulsion** - Electrostatic repulsion between nuclei
-- **electronic** - Total electronic energy (kinetic + electron-electron repulsion + exchange-correlation)
+- **electronic** - Everything except nuclear repulsion: one-electron terms (kinetic + electron–nuclear attraction) plus two-electron terms (Coulomb, exchange, and XC for DFT)
 - **total** - Final SCF energy (sum of nuclear and electronic contributions)
 
 </OutputSnippet>
@@ -183,9 +184,17 @@ Generally we'd use the largest basis set we can afford (with some caveats). Most
 **Charged/open-shell systems:**
 ```bash
 --charge 1 --multiplicity 2          # Cation with one unpaired electron
---charge '-1' --multiplicity 2       # Anion, one unpaired electron
---unrestricted                       # Unrestricted calculation (open-shell)
+--charge=-1 --multiplicity 2         # Anion, one unpaired electron
+-u, --unrestricted                   # Unrestricted, even for a singlet
 ```
+
+A multiplicity above 1 switches to an unrestricted calculation on its own. Try the water cation:
+
+<InteractiveCommand
+  id="scf-cation"
+  command="occ scf input.xyz b3lyp def2-svp --charge 1 --multiplicity 2"
+  expectedOutputs={['input.owf.json']}
+/>
 
 ## Next Steps
 
