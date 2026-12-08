@@ -11,6 +11,7 @@ import {
   ConsoleStdout,
   Directory,
   File,
+  OpenDirectory,
   OpenFile,
   PreopenDirectory,
   WASI,
@@ -18,6 +19,23 @@ import {
   type Inode,
 } from '@bjorn3/browser_wasi_shim';
 import type { WasiRequest, WasiResponse } from './wasiProtocol';
+
+// browser_wasi_shim reads directory entry N from the live Map, so deleting
+// while listing (as `rm -r` does) shifts the rest down and skips one; rm then
+// fails with "Directory not empty". List from a copy taken when a listing
+// starts (cookie 0) instead.
+type ReaddirSingle = (this: unknown, cookie: bigint) => unknown;
+const listings = new WeakMap<object, Map<string, Inode>>();
+const proto = OpenDirectory.prototype as unknown as { fd_readdir_single: ReaddirSingle };
+const readdirSingle = proto.fd_readdir_single;
+proto.fd_readdir_single = function (this: { dir: Directory }, cookie: bigint) {
+  if (cookie < 2n) {
+    listings.set(this, new Map(this.dir.contents));
+    return readdirSingle.call(this, cookie);
+  }
+  const contents = listings.get(this) ?? new Map(this.dir.contents);
+  return readdirSingle.call({ dir: { contents } }, cookie);
+};
 
 const modules = new Map<string, Promise<WebAssembly.Module>>();
 
