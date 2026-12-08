@@ -44,7 +44,7 @@ const EXAMPLES: Example[] = [
   {
     key: 'esp',
     title: 'Electrostatics',
-    to: '/docs/cli/overview#isosurface',
+    to: '/docs/cli/isosurface',
     command: 'occ isosurface caffeine.xyz -w caffeine.owf.json --kind rho --isovalue 0.002 --properties esp',
     caption: 'Caffeine’s density surface by electrostatic potential: red negative, blue positive.',
     xyz: '/hero/caffeine.xyz',

@@ -1,0 +1,211 @@
+---
+sidebar_label: isosurface
+sidebar_position: 6
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import SurfaceViewer from '@site/src/components/SurfaceViewer';
+import { water, urea, ureaMolecule, ureaEnvironment } from './_inputs';
+import IsosurfaceHelp from './_help/isosurface.md';
+
+# `occ isosurface`
+
+Surfaces around molecules, as triangle meshes: Hirshfeld surfaces, densities, orbitals,
+electrostatic potentials, crystal voids. Each vertex carries properties (d_norm, shape
+index, ESP and so on), so one PLY file is enough to colour the surface any way you like.
+
+```bash
+occ isosurface <geometry> [environment] [--kind KIND] [options]
+```
+
+The geometry is an `.xyz`, a wavefunction (`.owf.json`, `.fchk`, `.molden`), or a CIF for
+voids. The output is a PLY mesh, binary unless you ask for `--ascii`.
+
+<InteractiveCommand
+  id="iso-pro"
+  command="occ isosurface water.xyz --isovalue 0.002"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['surface.ply']}
+/>
+
+<SurfaceViewer file="surface.ply" xyz="water.xyz" property="shape_index" height={320} />
+
+That's the promolecule density at 0.002 au: a sum of spherical free-atom densities, no
+quantum chemistry needed. It's quick, and close to the real density surface.
+
+## Kinds
+
+| `--kind` | Surface | Needs |
+|---|---|---|
+| `promolecule_density` (default), `promol`, `pro` | promolecule density | xyz |
+| `hirshfeld`, `hs` | Hirshfeld weight = 0.5 | xyz + environment |
+| `electron_density`, `rho`, `density` | electron density | wavefunction |
+| `deformation_density`, `def_rho` | density minus promolecule | wavefunction |
+| `esp` | electrostatic potential | wavefunction |
+| `eeq_esp` | ESP from EEQ charges | xyz |
+| `spin_density`, `spin` | α − β density | wavefunction |
+| `orbital`, `mo` | \|ψ\|² of one orbital | wavefunction |
+| `crystal_void`, `void` | promolecule density over the whole crystal | CIF |
+
+The default isovalue is 0.02 au for everything except Hirshfeld surfaces, which are always
+the 0.5 contour (in 0.10.0 the log still says 0.02; ignore it). That's a tight surface for densities; 0.002 au is the usual choice for a
+molecular envelope or a void. Give several (`--isovalue 0.002 0.02`) and you get one file
+each: `surface0.ply`, `surface1.ply`, …
+
+## Hirshfeld surfaces
+
+A Hirshfeld surface is where a molecule's promolecule density makes up exactly half of the
+total from it and its neighbours. Neighbouring molecules' surfaces touch but never overlap,
+so together they fill most of the crystal. Give the neighbours as a second xyz file.
+
+<InteractiveCommand
+  id="iso-hs"
+  command="occ isosurface urea.xyz urea_env.xyz --kind hirshfeld -o urea_hs.ply"
+  inputFiles={{ 'urea.xyz': ureaMolecule, 'urea_env.xyz': ureaEnvironment }}
+  expectedOutputs={['urea_hs.ply']}
+/>
+
+<SurfaceViewer file="urea_hs.ply" xyz="urea.xyz" property="dnorm" />
+
+With an environment, every vertex gets:
+
+| Property | What |
+|---|---|
+| `di`, `de` | distance to the nearest atom inside, outside (Å) |
+| `dnorm` | d_i and d_e, each normalised by that atom's vdW radius, summed. Negative (red) where contacts are shorter than the vdW sum |
+| `di_norm`, `de_norm` | the two halves of d_norm |
+| `fragment_patch` | which neighbour is outside this point |
+| `shape_index`, `curvedness` | local shape: −1 to 1 from cup to cap; flat to sharp |
+| `gaussian_curvature`, `mean_curvature`, `k1`, `k2` | the curvatures shape index and curvedness come from |
+| `eeq_esp` | ESP from EEQ partial charges on the molecule (au) |
+
+Without one, you get the inside-only half: `di`, `di_norm`, the curvatures and `eeq_esp`.
+
+The red spots on urea's d_norm are N–H···O hydrogen bonds: the oxygen takes four, and
+each N–H gives one. [`occ elat`](./elat) puts energies on those contacts.
+
+### Making the environment
+
+The environment is the molecules around yours, in Cartesian coordinates. Here it's every
+urea with an atom within 4.5 Å; going out to 6 Å gives the same surface. `occ dimers`
+lists the neighbours with their coordinates:
+
+```bash
+occ dimers urea.cif -r 6 --json dimers.json
+```
+
+```python
+import json
+d = json.load(open("dimers.json"))
+neighbours = d["symmetry unique dimers"]["neighbors"][0]["dimers"]
+
+def xyz(mols, title):
+    atoms = [(e, p) for m in mols for e, p in zip(m["elements"], m["positions"])]
+    rows = [f"{e} {x:.6f} {y:.6f} {z:.6f}" for e, (x, y, z) in atoms]
+    return f"{len(rows)}\n{title}\n" + "\n".join(rows) + "\n"
+
+open("urea.xyz", "w").write(xyz([neighbours[0]["mol_a"]], "urea"))
+open("urea_env.xyz", "w").write(xyz([n["mol_b"] for n in neighbours], "neighbours"))
+```
+
+:::warning[0.10.0]
+`occ dimers --xyz` is accepted but writes nothing, hence the script.
+:::
+
+## Wavefunction surfaces
+
+With `-w`, occ can draw the real electron density and put the ESP on it.
+
+<InteractiveCommand
+  id="iso-scf"
+  command="occ scf water.xyz b3lyp def2-svp --spherical"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+<InteractiveCommand
+  id="iso-esp"
+  command="occ isosurface water.xyz -w water.owf.json --kind rho --isovalue 0.002 --properties esp -o water_esp.ply"
+  expectedOutputs={['water_esp.ply']}
+/>
+
+<SurfaceViewer file="water_esp.ply" xyz="water.xyz" property="esp" height={320} />
+
+`--properties` adds to the defaults: `esp`, `electron_density`, `deformation_density`,
+`spin_density`, `promolecule_density`, plus any of the geometric ones above. The
+wavefunction can also be the geometry: `occ isosurface water.owf.json --kind rho` works.
+
+If the wavefunction was computed in a different frame, `--wfn-rotation` (9 numbers, row
+major) and `--wfn-translation` (Å) move it onto the geometry.
+
+## Orbitals
+
+<InteractiveCommand
+  id="iso-mo"
+  command="occ isosurface water.owf.json --kind mo --orbitals homo,lumo --isovalue 0.0025 -o water_mo{}.ply"
+  expectedOutputs={['water_mo0.ply', 'water_mo1.ply']}
+/>
+
+<SurfaceViewer file="water_mo0.ply" xyz="water.xyz" height={320} tilt={[-1.2, 0, 0]} />
+
+That's water's HOMO, the out-of-plane lone pair: one lobe each side of the molecule, of
+opposite sign. `water_mo1.ply` is the LUMO.
+
+`--orbitals` takes a comma-separated list: `homo`, `lumo`, `homo-1`, `lumo+2`, or 1-based
+indices. With more than one orbital or isovalue, `{}` in `-o` becomes 0, 1, 2…
+
+The surface is \|ψ\|², so 0.0025 means \|ψ\| = 0.05, a common choice for pictures. Both
+lobes come out as one mesh, without the sign. To colour by sign, evaluate ψ at the
+vertices with [`occ cube --points`](./cube).
+
+:::warning[0.10.0]
+`--properties orbital` fails on any surface that isn't itself an orbital ("No orbital
+indices specified").
+:::
+
+## Crystal voids
+
+<InteractiveCommand
+  id="iso-void"
+  command="occ isosurface urea.cif --kind void --isovalue 0.002 -o urea_void.ply"
+  inputFiles={{ 'urea.cif': urea }}
+  expectedOutputs={['urea_void.ply']}
+/>
+
+<SurfaceViewer file="urea_void.ply" height={320} />
+
+The void is everywhere the crystal's promolecule density is below the isovalue, drawn
+over one unit cell. Use 0.002 au: at the default 0.02, 62% of urea's cell counts as empty.
+The mesh is left open where it crosses a cell face, so copies of it tile without seams.
+
+:::warning[0.10.0]
+The volume printed for a void is wrong when the void crosses the cell faces: for urea at
+0.002 au it says 40.8 Å³, against 23.3 Å³ (16% of the cell) from counting grid points with
+[`occ cube urea.cif void`](./cube). Count the grid for the void fraction.
+:::
+
+## Mesh quality
+
+| Option | Default | |
+|---|---|---|
+| `--separation` | 0.2 Å | grid spacing. Smaller is smoother and slower |
+| `--edge-refine` | 2 | root-finding steps per vertex; 0 is plain linear interpolation |
+| `--refine-sharp` | 0 | passes that add vertices along sharp creases |
+| `--improve-quality` | 0 | edge flips to remove slivers; with `--quality-relax 0.5` and `--quality-collapse 0.5` it also evens out vertex spacing |
+
+The orbital on the [home page](/) used `--separation 0.06`.
+
+:::warning[0.10.0]
+- `--max-depth` and `--background-density` are accepted and ignored.
+- `--properties de` gives d_i, not d_e. d_e is already in every surface computed with an
+  environment, so leave it out.
+:::
+
+## All options
+
+<details>
+<summary><code>occ isosurface --help</code></summary>
+
+<IsosurfaceHelp />
+
+</details>

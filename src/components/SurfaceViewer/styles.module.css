@@ -1,0 +1,90 @@
+.container {
+  margin: 1rem 0 1.5rem;
+  border: 1px solid var(--occ-line);
+  border-radius: var(--occ-cell-radius);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--occ-line);
+  background: var(--occ-surface);
+  font-size: 0.8125rem;
+}
+
+.file {
+  font-family: var(--ifm-font-family-monospace);
+  color: var(--occ-muted);
+}
+
+.picker {
+  color: var(--occ-muted);
+}
+
+.picker select {
+  margin-left: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid var(--occ-line-strong);
+  border-radius: 4px;
+  background: var(--ifm-background-color);
+  color: var(--occ-ink);
+  font: inherit;
+}
+
+.stage {
+  position: relative;
+  background: var(--ifm-background-color);
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 1rem;
+  color: var(--occ-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-top: 1px solid var(--occ-line);
+  font-size: 0.75rem;
+  color: var(--occ-muted);
+}
+
+.value {
+  font-family: var(--ifm-font-family-monospace);
+  color: var(--occ-ink);
+}
+
+.bar {
+  width: 8rem;
+  height: 0.5rem;
+  border-radius: 2px;
+}
+
+.swatches {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.swatches span {
+  width: 0.75rem;
+  height: 0.5rem;
+  border-radius: 1px;
+}
+
+.note {
+  margin-left: 0.5rem;
+}
