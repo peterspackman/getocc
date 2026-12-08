@@ -18,7 +18,8 @@ occ dma <wavefunction> [options]
 ```
 
 The wavefunction can be `.owf.json`, `.fchk` or `.molden`, from any SCF in occ, including
-unrestricted, ECP and GFN2-xTB. All three formats give identical results.
+unrestricted, ECP and GFN2-xTB. Use `.owf.json` for xTB (the other formats lose the xTB
+charges) and for ECPs (Molden can't store them, so the nuclear charges come out wrong).
 
 Run this first to make a wavefunction. The other live blocks on this page use it.
 
@@ -57,7 +58,7 @@ This is Stone's DMA, in the GDMA-2 style:
 |---|---|---|
 | max rank | 4 (H: 1) | `--max-rank`, `--atom-limit H=2` |
 | site radius | 0.65 Å (H: 0.35 Å) | `--atom-radius O=0.5` |
-| analytic/grid switch | 4.0 | `--switch` (0 = all on the grid) |
+| analytic/grid switch | 4.0 | `--switch` (0 = all analytic, the original DMA) |
 | nuclei included | yes | `--no-nuclei` |
 
 Put `--atom-radius` and `--atom-limit` *after* the wavefunction file. They take a variable
@@ -89,7 +90,7 @@ occ population water.owf.json --charges hirshfeld,chelpg --bond-orders --no-punc
 | `chelpg` | fit to the ESP on a grid | any wavefunction |
 | `hirshfeld` | stockholder partition of the density | all-electron (not xTB) |
 | `eeq` | electronegativity equilibration | geometry and total charge only |
-| `xtb` | GFN2-xTB's own charges | an xTB wavefunction |
+| `xtb` | GFN2-xTB's own charges | the `.owf.json` from `occ tb` |
 
 ```text
    #          chelpg        eeq  hirshfeld     lowdin   mulliken
@@ -129,8 +130,8 @@ geometry (`oriented.xyz`), and `--write-axis-file` saves a NEIGHCRYS-style axis 
   expectedOutputs={['dma.punch', 'molecule.mols', 'oriented.xyz']}
 />
 
-The `.mols` file always describes an `nc`-style frame from atoms 0, 1 and 2. It only matches the
-multipoles when you used `--axis-method=nc` with those atoms.
+The `.mols` file always describes an `nc`-style frame from `--axis-atoms` (default 0 1 2). It
+only matches the multipoles when you used `--axis-method=nc` with the same atoms.
 
 ## Force-field input for `ropt`
 

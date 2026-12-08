@@ -76,7 +76,8 @@ Tightening the threshold doesn't necessarily buy convergence. Polar crystals con
 and not monotonically, and at 0.1 kJ/mol urea swings between −125 and −128 kJ/mol all the way out
 to the 30 Å cap.
 
-The result is per molecule of the asymmetric unit, in kJ/mol.
+The result is per asymmetric unit, in kJ/mol: divide by Z′ for per molecule when there's more
+than one.
 
 ## Output
 
@@ -114,11 +115,12 @@ components and scaled total, plus the full crystal. It doesn't include the latti
 ## Caching
 
 Monomer wavefunctions (`urea_0.owf.json`), monomer energies and pair energies
-(`urea_ce-b3lyp_dimers/`) are saved next to the CIF and reused. A rerun drops from 4.2 s to
-0.2 s.
+(`urea_ce-b3lyp_dimers/`) are saved in the current directory, named after the CIF's file name
+(not its path), and reused. A rerun drops from 4.2 s to 0.2 s.
 
 :::warning[The cache doesn't know what changed]
-It's keyed on the CIF name and the model only. Rerun with different `--charges`, `--spherical` or
+It's keyed on the CIF's file name and the model only, so `a/urea.cif` and `b/urea.cif` share
+one cache. Rerun with different `--charges`, `--spherical` or
 `--normalize-hbonds`, or after editing the CIF, and you get the **old** pair energies back. Delete
 the cached files, or work in a fresh directory.
 :::

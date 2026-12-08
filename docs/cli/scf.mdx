@@ -11,7 +11,7 @@ import ScfExpertHelp from './_help/scf-expert.md';
 # `occ scf`
 
 HF, DFT, MP2 and CCSD(T) on a molecule. It can also optimise geometries, find transition states,
-run NEB, and compute frequencies. Every run writes a wavefunction that the other subcommands
+run NEB, and compute frequencies. Every run (bar a plain NEB) writes a wavefunction that the other subcommands
 (`cube`, `isosurface`, `dma`, `pair`, ...) can read.
 
 ```bash
@@ -104,7 +104,7 @@ custom sets just work:
 occ scf water.xyz pbe0 ./my-basis.json
 ```
 
-Bundled: STO-3G, 3-21G, Pople 6-31G/6-311G variants, def2 (SV(P) through QZVPP, with ECPs
+Bundled: STO-3G, 3-21G, 6-31G, 6-31G(d,p), 6-311G(d,p), def2 (SV(P) through QZVPP, with ECPs
 from Rb onwards), cc-pVXZ up to 6Z (plus F12), and pcseg/aug-pcseg 0–3. Auxiliary sets are
 picked for you (see [Speed](#speed)).
 
@@ -133,7 +133,7 @@ occ scf water.xyz b3lyp def2-svp -o fchk molden json
 |---|---|
 | `json` (also `cbor`, `bson`, `msgpack`, `ubjson`) | `water.owf.json`, ... |
 | `fchk` | `water.owf.fchk` (not for GHF) |
-| `molden` | `water.owf.molden` |
+| `molden` | `water.owf.molden` (not for GHF) |
 
 With a solvent the stem becomes `water.solvated`.
 
@@ -144,7 +144,9 @@ for CHELPG charges. For other charge schemes and bond orders, run
 
 ## Drivers: optimise, TS, NEB, gradient
 
-`--driver` picks what to do with the energy. It defaults to `energy` (a single point).
+`--driver` picks what to do with the energy. It defaults to `energy` (a single point). The files
+below go to the current directory, named after the input's file name; the wavefunction goes next
+to the input.
 
 | Driver | What it does | Writes |
 |---|---|---|
@@ -174,9 +176,11 @@ ignored. `ts` always computes frequencies. They come out as `<stem>_hess.json` a
 - restricted meta-GGAs
 - SMD solvent
 
-Anything else (GHF, VV10, unrestricted meta-GGA, smearing) falls back to finite differences of
-the gradient. `--draco` has no gradients at all, so no `opt` or `--freq` with it. The log says which one ran and why. Force a method with
+Anything else (GHF, VV10, unrestricted or Laplacian-dependent meta-GGAs, smearing) falls back to
+finite differences of the gradient. The log says which one ran and why. Force a method with
 `--hessian-method analytic|fd`.
+
+`--draco` has no gradients at all, so no `opt` or `--freq` with it.
 
 **Transition states.** `--driver=ts` follows the lowest mode by default. Pick another with
 `--ts-mode N` (internal modes counted from 0, lowest first).
@@ -237,8 +241,9 @@ For most runs the defaults (`--ri auto`) are what you want:
 - **Coulomb (J)** is always density-fitted.
 - **Exact exchange (K)** is density-fitted up to 600 basis functions, then switches to COSX.
   It also switches early if the 3-centre integrals don't fit in `--df-max-memory` (0.5 GiB by
-  default, 128 MiB in the browser).
-- **Auxiliary basis:** `def2-universal-jkfit` (`-jfit` when there's no exact exchange), or the
+  default, 128 MiB in the browser), or if the exchange intermediate would need more than 2 GiB
+  (192 MiB in the browser; set `OCC_DF_EXCHANGE_BUDGET_MB` to change it).
+- **Auxiliary basis:** `def2-universal-jkfit` (`-jfit` when there's no exact exchange, or K is done by COSX), or the
   matching `-jkfit` for cc-pVTZ and up. Correlated methods get the matching `-rifit`, else
   def2-TZVP-RIFIT.
 
@@ -256,7 +261,7 @@ To override:
 -d def2-universal-jkfit   # pick the aux basis yourself ('auto' generates one)
 ```
 
-And of course, set `--threads=N`.
+Set `--threads=N` too: the default is 1.
 
 For big MP2/CCSD(T) runs, `ri-` and `thc-` prefixes (or `--mp2-backend`, `--ccsd-backend`)
 cut the integral cost. `--mp2-max-memory` and `--ccsd-max-memory` cap the memory those runs use.

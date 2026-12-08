@@ -15,7 +15,7 @@ solvent*, then uses that to estimate solubility, surface energies and the crysta
 the reference.
 
 ```bash
-occ cg <crystal.cif> -s <solvent> [options]
+occ cg <crystal.cif> [-s <solvent>] [options]    # solvent defaults to water
 ```
 
 <InteractiveCommand
@@ -30,8 +30,8 @@ This takes about 30 s in the browser (about 4 s natively on 8 threads).
 ## What it does
 
 1. Computes a wavefunction for each unique molecule, plus its solvation surface.
-2. Sums pair energies out to `-r` (30 Å) to converge the lattice energy, just like
-   [`occ elat`](./elat).
+2. Sums pair energies shell by shell until the lattice energy changes by under 1 kJ/mol
+   (capped at `-r`, 30 Å), just like [`occ elat`](./elat).
 3. Splits each molecule's solvation surface among its neighbours: each surface patch goes to
    the neighbour with the nearest atom. Pair A–B then gets the solvation it loses when the two
    molecules touch.
@@ -57,11 +57,12 @@ nn  id    Rn    Rc Label                         E_crys   ES_AB   ES_BA     E_S 
  |   3  3.65  7.89 1A<=>1A(x-1,y-1,z)              4.36    0.00    0.00    0.00   -0.67   -3.69
 ```
 
-Positive E<sub>int</sub> means the contact still holds in solution. Contact 0 keeps 25 of its 38
+`Rn` is the nearest-atom distance, `Rc` the centroid distance (Å); `elat` uses the centre of
+mass, hence 4.72 here against 4.30 there. Positive E<sub>int</sub> means the contact still holds in solution. Contact 0 keeps 25 of its 38
 kJ/mol. Contact 1 is the strongest in the gas phase (−46.6), but it loses most of that to the
 solvent.
 
-Then the summary (kJ/mol, 298 K):
+Then the summary (kJ/mol at 298 K, except the last two):
 
 ```text
 lattice energy (crystal)              -128.401
@@ -118,7 +119,7 @@ Water flips which faces are cheapest, which is why the solvated and vacuum shape
 `--surface-energies N` (the first N faces) still works but is deprecated.
 
 `--morphology` goes a step further. It builds finite crystals of the Wulff shape (sizes set by
-`--morphology-sizes 500,1000`; those are targets, not exact counts) and splits their excess
+`--morphology-sizes`, e.g. `500,1000`; those are targets, not exact counts) and splits their excess
 energy into surface, edge and corner terms. This uses the solvated surface energies, and it all
 goes into the JSON, not the log. `--morphology-shape habits.txt` swaps in your own shapes
 (lines of `h k l distance`; a `shape <name>` line starts a new one).
@@ -133,8 +134,8 @@ goes into the JSON, not the log. `--morphology-shape habits.txt` swaps in your o
 | `urea_water.gmf`, `urea_vacuum.gmf` | the same, as GDIS morphology files |
 | `urea_kmcpp.json` | with `--write-kmcpp`: input for kinetic Monte Carlo |
 
-Monomer wavefunctions, surfaces and pair energies are cached next to the CIF (`urea_0.owf.json`,
-`urea_ce-b3lyp_dimers/`, ...), so rerunning the same command is nearly free (urea: 4.5 s → 0.3 s).
+Monomer wavefunctions, surfaces and pair energies are cached in the current directory, named after the CIF
+(`urea_0.owf.json`, `urea_ce-b3lyp_dimers/`, ...), so rerunning the same command is nearly free (urea: 4.5 s → 0.3 s).
 `--no-cache` keeps them in memory instead.
 
 `--dry-run` skips the quantum chemistry and uses placeholder energies, which is useful for
@@ -150,7 +151,7 @@ checking the contact network quickly.
 
 :::warning[Known rough edges]
 - `--temperature` only affects `cosmo-rs`. The free-energy summary is always at 298 K.
-- `--convergence-threshold` is ignored: the lattice sum always runs out to `-r`.
+- `--convergence-threshold` is ignored: cg always stops at 1 kJ/mol.
 - `--dry-run` doesn't apply to the DMA models; they run the full calculation.
 :::
 

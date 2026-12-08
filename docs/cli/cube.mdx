@@ -45,7 +45,7 @@ reach water's hydrogens. Always pass `-n` (and maybe `--da`), or use `--adaptive
 | Property | What it is | Needs |
 |---|---|---|
 | `density` (default; also `rho`, `electron_density`) | total electron density | wavefunction |
-| `rho_alpha`, `rho_beta` | α or β spin density | wavefunction |
+| `rho_alpha`, `rho_beta` | α or β electron density | wavefunction |
 | `esp` | electrostatic potential (electrons plus nuclei) | wavefunction |
 | `mo` | signed orbital amplitude ψ, so the lobes keep their sign | wavefunction, `--orbital` |
 | `mo_density` | ψ² for one orbital | wavefunction, `--orbital` |
@@ -81,8 +81,9 @@ occ cube cation.owf.json mo beta --orbital lumo -n 50 -o b.cube # UHF: pick a sp
 For unrestricted wavefunctions, `mo` and `mo_density` need `alpha` or `beta` as the third
 positional argument. HOMO and LUMO are then counted within that spin.
 
-That third positional (`spin`) only affects orbital properties. For spin densities use
-`rho_alpha` or `rho_beta`: `density alpha` quietly gives you the total density.
+That third positional (`spin`) only affects orbital properties. For one spin's density use
+`rho_alpha` or `rho_beta` (the spin density is their difference): `density alpha` quietly gives
+you the total density.
 
 ## Grids
 
@@ -152,8 +153,8 @@ occ cube urea.cif void -n 40 -o urea_void.pgrid
 ```
 
 This builds the promolecule density of the crystal around the unit cell and samples it over the
-cell. Voids are the low-density regions. The output is always a periodic `.pgrid` (CrystalExplorer
-format), even if you ask for `.cube`.
+cell. Voids are the low-density regions. The output is a periodic `.pgrid` (CrystalExplorer
+format) by default, even if you ask for `.cube`.
 
 <InteractiveCommand
   id="cube-void"
