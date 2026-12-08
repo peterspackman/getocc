@@ -7,15 +7,15 @@
 // plugins/occ-api/data/occ-api.json. The site build only reads that file: it never runs Doxygen.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { attachBindings, scanBindings, type Scan } from '../plugins/occ-api/bindings';
 import { extractApi } from '../plugins/occ-api/extract';
 import { serializeModel } from '../plugins/occ-api/serialize';
 
-const root = resolve(import.meta.dir, '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const occVersion: string = pkg.dependencies['@peterspackman/occjs'].replace(/^[^\d]*/, '');
 const tag = process.argv[2] ?? `v${occVersion}`;
