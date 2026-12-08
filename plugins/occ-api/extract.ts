@@ -50,9 +50,9 @@ const textOf = (n: Node | string | undefined): string =>
 // --- What to keep -------------------------------------------------------------------------
 
 const KINDS = new Set<CompoundKind>(['class', 'struct', 'union', 'namespace']);
-const HIDDEN_SEGMENT = /^(detail|details|impl|internal|anonymous_namespace\{.*\}|@\d+)$/;
+const HIDDEN_SEGMENT = /^(\w+_)?(detail|details|impl|internal)$|^anonymous_namespace\{.*\}$|^@\d+$/;
 
-function isHidden(name: string): boolean {
+export function isHidden(name: string): boolean {
   return !/^occ(::|$)/.test(name) || name.split('::').some((s) => HIDDEN_SEGMENT.test(s));
 }
 

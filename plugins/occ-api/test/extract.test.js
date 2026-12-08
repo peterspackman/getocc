@@ -1,7 +1,7 @@
 // Run with: bun test plugins/occ-api
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { extractApi } from '../extract';
+import { extractApi, isHidden } from '../extract';
 
 const model = extractApi(join(import.meta.dir, 'fixtures/xml'), '0.10.0');
 const element = model.compounds['occ/core/Element'];
@@ -18,6 +18,11 @@ describe('compounds', () => {
 
   test('only the occ namespace is documented', () => {
     expect(model.compounds['Eigen']).toBeUndefined();
+  });
+
+  test('internal names are hidden', () => {
+    expect(['occ::mults::kernel_detail', 'occ::qm::impl::X', 'occ::core::detail', 'Eigen'].map(isHidden)).toEqual([true, true, true, true]);
+    expect(['occ', 'occ::qm::Wavefunction', 'occ::details_view'].map(isHidden)).toEqual([false, false, false]);
   });
 
   test('detail namespaces are dropped', () => {

@@ -11,6 +11,7 @@ import katex from 'katex';
 import type { LoadContext, Plugin } from '@docusaurus/types';
 import type { ApiModel, Compound, Doc } from './model';
 import { buildSidebar, pagePath, shortName } from './pages';
+import { buildSearchIndex } from './search';
 import { parseModel } from './serialize';
 
 export interface ChildSummary {
@@ -88,6 +89,8 @@ export default function occApiPlugin(context: LoadContext): Plugin<ApiModel> {
     async contentLoaded({ content, actions }) {
       const { compounds, version } = content;
       const sidebar = await actions.createData('sidebar.json', JSON.stringify(buildSidebar(compounds, base)));
+      // Not a route module: the search box imports it on first focus (see components/ApiSearch).
+      await actions.createData('search.json', JSON.stringify(buildSearchIndex(content, base)));
 
       await Promise.all(
         Object.values(compounds).map(async (c) => {

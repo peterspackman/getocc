@@ -10,6 +10,7 @@ import Admonition from '@theme/Admonition';
 import type { Doc, Member, Param, TypeText } from '../model';
 import type { PageData } from '../index';
 import { memberSections, pagePath, plainText, shortName, type MemberGroup, type SidebarItem } from '../pages';
+import ApiSearch from './ApiSearch';
 import styles from './styles.module.css';
 
 const REPO = 'https://github.com/peterspackman/occ';
@@ -262,6 +263,7 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
           <div className="container padding-top--md padding-bottom--lg">
             <div className="row">
               <div className={clsx('col', styles.content)}>
+                <ApiSearch />
                 <nav className={styles.crumbs} aria-label="Namespace">
                   {crumbs.map((cr) => (
                     <React.Fragment key={cr.path}>
