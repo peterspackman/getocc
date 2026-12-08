@@ -25,6 +25,8 @@ export interface SurfaceMeshSpec {
   /** Optional rigid offset / rotation applied to the mesh */
   scale?: number;
   position?: [number, number, number];
+  /** Euler angles (radians, XYZ order) */
+  rotation?: [number, number, number];
 }
 
 export interface PointCloudSpec {
@@ -283,6 +285,7 @@ function MolViewInner(props: MolViewProps): React.ReactElement {
         const mesh = new THREE.Mesh(geometry, material);
         if (spec.scale) mesh.scale.setScalar(spec.scale);
         if (spec.position) mesh.position.set(...spec.position);
+        if (spec.rotation) mesh.rotation.set(...spec.rotation);
         root.add(mesh);
       } catch (e) {
         console.error("MolView: failed to parse PLY surface", e);

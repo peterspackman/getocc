@@ -2,19 +2,20 @@
  * OCC site theme.
  *
  * Palette: Tokyo Night Day (light) and Tokyo Night Storm (dark).
- * Type: the reader's own system faces — San Francisco, Segoe UI, Roboto — with
- * ui-monospace for anything that is a command, a filename, a coordinate or a
- * number OCC printed. No webfont download, and no flash of fallback text.
+ * Type: IBM Plex Sans for text and Plex Mono for anything that is a command, a
+ * filename, a coordinate or a number occ printed. Plex came out of engineering
+ * documentation, which is what these pages are; it is self-hosted (src/fonts.ts).
  *
  * The --occ-* tokens are shared by the interactive "cell" components under
  * src/components (Cell, InteractiveCommand, EditableFile, OutputSnippet, …).
  */
 
 :root {
-  --ifm-font-family-base: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  --ifm-font-family-base: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
-  --ifm-font-family-monospace: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
-    'Liberation Mono', monospace;
+  --ifm-font-family-monospace: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+  --ifm-font-size-base: 106.25%;
   --ifm-line-height-base: 1.6;
   --ifm-heading-font-weight: 600;
   --ifm-heading-line-height: 1.2;
@@ -131,12 +132,8 @@ h2 {
   letter-spacing: -0.015em;
 }
 
-.navbar__title {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-/* Hide external link icons on navbar items and new-tab links */
+/* Hide external link icons on navbar items, footer links and new-tab links */
+.footer__link-item svg,
 .navbar__item .navbar__link[href*='http']::after,
 .navbar__link--external::after {
   display: none !important;
@@ -144,4 +141,36 @@ h2 {
 
 a[target='_blank']::after {
   content: none !important;
+}
+
+/* Doc prose: keep the measure under ~80 characters on wide screens */
+.markdown > p,
+.markdown > ul,
+.markdown > ol {
+  max-width: 72ch;
+}
+
+/* Commands in the navbar title read as the program's name */
+.navbar__title {
+  font-family: var(--ifm-font-family-monospace);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Breadcrumbs: drop the house icon, keep the trail */
+.breadcrumbs__item:first-child {
+  display: none;
+}
+
+/* Footer: one quiet line of links instead of four columns */
+.footer {
+  padding: 1.5rem 0;
+}
+
+.footer__links {
+  margin-bottom: 0.5rem;
+}
+
+.footer__link-item {
+  font-size: 0.9375rem;
 }

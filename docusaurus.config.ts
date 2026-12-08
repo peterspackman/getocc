@@ -78,6 +78,8 @@ const config: Config = {
   // Keep this in sync with the katex version pulled in by rehype-katex
   // (node_modules/katex/package.json) and regenerate the integrity hash:
   //   curl -fsSL <href> | openssl dgst -sha384 -binary | openssl base64 -A
+  clientModules: ['./src/fonts.ts'],
+
   stylesheets: [
     {
       href: 'https://cdn.jsdelivr.net/npm/katex@0.16.45/dist/katex.min.css',
@@ -111,8 +113,9 @@ const config: Config = {
           type: 'docSidebar',
           sidebarId: 'tutorialSidebar',
           position: 'left',
-          label: 'Tutorial',
+          label: 'Docs',
         },
+        {to: '/docs/cli/overview', label: 'Commands', position: 'left'},
         {
           type: 'dropdown',
           label: 'API',
@@ -161,76 +164,20 @@ const config: Config = {
     footer: {
       style: 'dark',
       links: [
-        {
-          title: 'Docs',
-          items: [
-            {
-              label: 'Tutorial',
-              to: '/docs/intro',
-            },
-            {
-              label: 'C++ API Documentation',
-              href: 'pathname:///api/cpp/',
-            },
-            {
-              label: 'Python API Documentation',
-              href: 'pathname:///api/python/occpy.html',
-            },
-            {
-              label: 'JavaScript playground',
-              to: '/api-playground',
-            },
-          ],
-        },
-        {
-          title: 'Packages',
-          items: [
-            {
-              label: 'PyPI (occpy)',
-              href: 'https://pypi.org/project/occpy/',
-            },
-            {
-              label: 'npm (@peterspackman/occjs)',
-              href: 'https://www.npmjs.com/package/@peterspackman/occjs',
-            },
-          ],
-        },
-        {
-          title: 'Community',
-          items: [
-            {
-              label: 'GitHub',
-              href: 'https://github.com/peterspackman/occ',
-            },
-            {
-              label: 'Releases',
-              href: 'https://github.com/peterspackman/occ/releases',
-            },
-            {
-              label: 'Zenodo DOI',
-              href: 'https://doi.org/10.5281/zenodo.10703204',
-            },
-          ],
-        },
-        {
-          title: 'More',
-          items: [
-            {
-              label: 'CrystalExplorer',
-              href: 'https://crystalexplorer.net/',
-            },
-            {
-              label: 'Wavefunction Calculator',
-              href: 'https://prs.wiki/utilities/wavefunction-calculator',
-            },
-            {
-              label: 'Blog',
-              to: '/blog',
-            },
-          ],
-        },
+        {label: 'Docs', to: '/docs/intro'},
+        {label: 'Commands', to: '/docs/cli/overview'},
+        {label: 'C++ API', href: 'pathname:///api/cpp/'},
+        {label: 'Python API', href: 'pathname:///api/python/occpy.html'},
+        {label: 'JS playground', to: '/api-playground'},
+        {label: 'PyPI', href: 'https://pypi.org/project/occpy/'},
+        {label: 'npm', href: 'https://www.npmjs.com/package/@peterspackman/occjs'},
+        {label: 'GitHub', href: 'https://github.com/peterspackman/occ'},
+        {label: 'Zenodo', href: 'https://doi.org/10.5281/zenodo.10703204'},
+        {label: 'CrystalExplorer', href: 'https://crystalexplorer.net/'},
+        {label: 'Wavefunction calculator', href: 'https://prs.wiki/utilities/wavefunction-calculator'},
+        {label: 'Blog', to: '/blog'},
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} OCC Project.`,
+      copyright: 'occ is free software, released under the LGPL-3.0.',
     },
     prism: {
       // Code blocks sit on the same surface colour as the rest of the cells.

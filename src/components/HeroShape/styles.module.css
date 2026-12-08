@@ -1,0 +1,51 @@
+.shape {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.toggle {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  gap: 1.25rem;
+}
+
+.option {
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--occ-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.option[aria-checked='true'] {
+  color: var(--occ-ink);
+}
+
+.option[aria-checked='true'][data-medium='water'] {
+  border-bottom-color: #2e7de9;
+}
+
+.option[aria-checked='true'][data-medium='vacuum'] {
+  border-bottom-color: #b15c00;
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 3px;
+}
