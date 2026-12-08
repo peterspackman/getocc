@@ -150,10 +150,11 @@ function benzeneHomo(): void {
   occ('scf', 'benzene.xyz', 'b3lyp', 'def2-svp', '--spherical');
   // The orbital surface is |ψ|² = 0.0025 (|ψ| = 0.05); the sign of ψ colours each lobe.
   occ('isosurface', 'benzene.xyz', '-w', 'benzene.owf.json', '--kind', 'mo', '--orbitals', 'homo',
-    '--isovalue', '0.0025', '--separation', '0.15', '--ascii', '-o', 'benzene_homo.ply');
+    '--isovalue', '0.0025', '--separation', '0.06', '--ascii', '-o', 'benzene_homo.ply');
   const { positions, faces } = readAsciiPly(join(work, 'benzene_homo.ply'));
   const psi = valuesAt(positions, 'benzene.owf.json', 'mo', ['--orbital', 'homo']);
-  const colors = psi.map((v) => (v >= 0 ? hex('#2e7de9') : hex('#d4283f')));
+  // The site's own blue and red (--ifm-color-primary-light, --occ-red in custom.css)
+  const colors = psi.map((v) => (v >= 0 ? hex('#4d8df0') : hex('#d4283f')));
   const [ax, ay] = [-0.75, 0.3];
   writePly(join(out, 'benzene_homo.ply'), { positions: tilt(positions, ax, ay), colors, faces });
   writeFileSync(join(out, 'benzene.xyz'), tiltXyz(BENZENE, ax, ay));

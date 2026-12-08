@@ -69,68 +69,6 @@ function TryIt(): ReactNode {
   );
 }
 
-type Subcommand = { name: string; to: string; what: string };
-
-const MOLECULES: Subcommand[] = [
-  { name: 'scf', to: '/docs/cli/scf', what: 'HF, DFT, MP2, CCSD(T); optimise, find transition states, frequencies' },
-  { name: 'tb', to: '/docs/cli/tb', what: 'GFN2-xTB, for molecules and periodic crystals' },
-  { name: 'dma', to: '/docs/cli/dma', what: 'distributed multipoles, charges, bond orders' },
-  { name: 'cube', to: '/docs/cli/cube', what: 'densities, potentials and orbitals on a grid' },
-  { name: 'isosurface', to: '/docs/cli/overview#isosurface', what: 'Hirshfeld and other surfaces, as meshes' },
-  { name: 'cosmo-rs', to: '/docs/features/solvation#opencosmo-rs', what: 'openCOSMO-RS solvation free energies' },
-];
-
-const CRYSTALS: Subcommand[] = [
-  { name: 'elat', to: '/docs/cli/elat', what: 'lattice energies, pair by pair' },
-  { name: 'cg', to: '/docs/cli/cg', what: 'interactions in solvent, surface energies, crystal shape' },
-  { name: 'dimers', to: '/docs/cli/overview#dimers', what: 'the unique molecular pairs in a crystal' },
-  { name: 'elastic_fit', to: '/docs/cli/overview#elastic_fit', what: 'elastic tensors from pair energies' },
-  { name: 'compack', to: '/docs/cli/overview#compack', what: 'do two structures pack the same way?' },
-  { name: 'describe', to: '/docs/cli/overview#describe', what: 'RINSE hashes and other descriptors' },
-];
-
-function CommandList({ title, items }: { title: string; items: Subcommand[] }): ReactNode {
-  return (
-    <div>
-      <Heading as="h3" className={styles.groupTitle}>
-        {title}
-      </Heading>
-      <dl className={styles.commands}>
-        {items.map((c) => (
-          <div key={c.name} className={styles.command}>
-            <dt>
-              <Link to={c.to} className={styles.commandName}>
-                {c.name}
-              </Link>
-            </dt>
-            <dd>{c.what}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-function Commands(): ReactNode {
-  return (
-    <section className={styles.section}>
-      <Heading as="h2" className={styles.sectionTitle}>
-        What it does
-      </Heading>
-      <p className={styles.sectionLede}>
-        Everything is a subcommand of <code>occ</code>. The main ones:
-      </p>
-      <div className={styles.groups}>
-        <CommandList title="Molecules" items={MOLECULES} />
-        <CommandList title="Crystals" items={CRYSTALS} />
-      </div>
-      <p className={styles.more}>
-        <Link to="/docs/cli/overview">All subcommands</Link>, or <code>occ --help</code>.
-      </p>
-    </section>
-  );
-}
-
 function GetIt(): ReactNode {
   return (
     <section className={styles.section}>
@@ -186,7 +124,6 @@ export default function Home(): ReactNode {
       <main className={styles.main}>
         <Hero />
         <TryIt />
-        <Commands />
         <GetIt />
       </main>
     </Layout>

@@ -69,46 +69,6 @@
   font-size: 0.9375rem;
 }
 
-/* Subcommands: name in the program's own type, what it does in prose */
-.groups {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 3rem;
-}
-
-.groupTitle {
-  margin: 0 0 0.5rem;
-  color: var(--occ-muted);
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-
-.commands {
-  margin: 0;
-}
-
-.command {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--occ-line);
-}
-
-.command dt {
-  margin: 0;
-}
-
-.command dd {
-  margin: 0;
-  line-height: 1.45;
-}
-
-.commandName {
-  font-family: var(--ifm-font-family-monospace);
-  font-weight: 500;
-}
-
 .more {
   margin: 1.25rem 0 0;
   color: var(--occ-muted);
@@ -144,10 +104,6 @@
     max-width: 480px;
   }
 
-  .groups {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
-  }
 
   .install {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -155,10 +111,6 @@
 }
 
 @media (max-width: 520px) {
-  .command {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.125rem;
-  }
 
   .install {
     grid-template-columns: minmax(0, 1fr);
