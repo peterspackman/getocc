@@ -131,38 +131,6 @@
   letter-spacing: -0.01em;
 }
 
-/* Numbered because it is a sequence: download, run, keep files */
-.steps {
-  margin: 1.75rem 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-
-.steps li {
-  counter-increment: step;
-  position: relative;
-  padding: 0.7rem 0 0.7rem 2.25rem;
-  border-top: 1px solid var(--occ-line);
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--occ-muted);
-}
-
-.steps li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: 0.7rem;
-  color: var(--occ-muted);
-  font: 500 0.75rem/1.5 var(--ifm-font-family-monospace);
-}
-
-.steps strong {
-  color: var(--occ-ink);
-  font-weight: 600;
-}
-
 /* Capability lattice: 1px gaps over a line-coloured backdrop draw the rules,
    so the grid itself is the styling — no boxes, no shadows. */
 .caps {
@@ -277,4 +245,10 @@
     grid-template-columns: 1fr;
     gap: 1rem;
   }
+}
+
+.demoNote {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  color: var(--occ-muted);
 }

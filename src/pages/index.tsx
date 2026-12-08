@@ -70,20 +70,10 @@ function Hero(): ReactNode {
           expectedOutputs={['water.owf.fchk']}
           maxHeight="360px"
         />
-        <ol className={styles.steps}>
-          <li>
-            <strong>The same program.</strong> OCC compiled to WebAssembly — the commands here are
-            the ones you would type into a shell.
-          </li>
-          <li>
-            <strong>First run downloads it.</strong> About 30 MB, cached by your browser. After
-            that, commands start straight away.
-          </li>
-          <li>
-            <strong>Files stay in the page.</strong> Every example shares one in-memory filesystem,
-            so a wavefunction from one command feeds the next. Nothing is uploaded.
-          </li>
-        </ol>
+        <p className={styles.demoNote}>
+          That&apos;s the real <code>occ</code>, compiled to WebAssembly: about 35 MB on the first run,
+          cached after that. Nothing leaves your browser.
+        </p>
       </div>
     </section>
   );
