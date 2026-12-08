@@ -18,8 +18,15 @@ type Example = {
   caption: string;
   xyz?: string;
   representation?: 'ball+stick' | 'tube';
+  /** Rock ± this many radians instead of turning fully (flat molecules) */
+  rock?: number;
   variants: Variant[];
 };
+
+// One turn a minute: slow enough to read the captions beside it, fast enough to show depth.
+const TURN = (2 * Math.PI) / 60;
+// Flat molecules rock ±30° instead, so they never turn edge-on.
+const ROCK = Math.PI / 6;
 
 const SHAPE_VIEW: [number, number, number] = [-1.0, 0, 0.6];
 
@@ -31,6 +38,7 @@ const EXAMPLES: Example[] = [
     command: 'occ isosurface benzene.xyz -w benzene.owf.json --kind mo --orbitals homo',
     caption: 'Benzene’s HOMO, B3LYP/def2-SVP. Colour is the sign of the wavefunction.',
     xyz: '/hero/benzene.xyz',
+    rock: ROCK,
     variants: [{ label: 'HOMO', ply: '/hero/benzene_homo.ply' }],
   },
   {
@@ -40,6 +48,7 @@ const EXAMPLES: Example[] = [
     command: 'occ isosurface caffeine.xyz -w caffeine.owf.json --kind rho --isovalue 0.002 --properties esp',
     caption: 'Caffeine’s density surface by electrostatic potential: red negative, blue positive.',
     xyz: '/hero/caffeine.xyz',
+    rock: ROCK,
     variants: [{ label: 'ESP', ply: '/hero/caffeine_esp.ply' }],
   },
   {
@@ -134,6 +143,8 @@ function Viewer({ example, variant, base }: { example: Example; variant: Variant
       height="100%"
       chrome={false}
       fitPadding={1.1}
+      autoRotate={TURN}
+      autoRotateRock={example.rock}
     />
   );
 }

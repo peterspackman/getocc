@@ -76,6 +76,13 @@ export interface MolViewProps {
   chrome?: boolean;
   /** View width as a multiple of the content's size when fitting (default 1.4; smaller fills more) */
   fitPadding?: number;
+  /** Turn slowly about the screen's vertical axis, in radians per second. Pauses while
+   *  the pointer is over the view, while it is off screen or the tab is hidden, and never
+   *  runs for readers who prefer reduced motion. */
+  autoRotate?: number;
+  /** With autoRotate: rock back and forth by this many radians either side instead of
+   *  turning all the way round. Good for flat molecules, which read badly edge-on. */
+  autoRotateRock?: number;
   className?: string;
 }
 
@@ -165,6 +172,77 @@ function MolViewInner(props: MolViewProps): React.ReactElement {
     // Stage construction is one-shot; subsequent prop changes update content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Gentle auto-rotation (see the autoRotate prop)
+  useEffect(() => {
+    const speed = props.autoRotate;
+    const rock = props.autoRotateRock ?? 0;
+    const container = containerRef.current;
+    if (!speed || !container) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reduced.matches) return;
+
+    const RESUME_AFTER_MS = 3000;
+    let visible = false;
+    let hovering = false;
+    let resumeAt = 0;
+    let last = 0;
+    let frame = 0;
+    let t = 0; // seconds of motion so far, for the rocking phase
+
+    // ~30 updates a second is smooth at these speeds and halves the GPU work.
+    const STEP_MS = 1000 / 30;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      if (!last) last = now;
+      if (now - last < STEP_MS) return;
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      if (visible && !hovering && !document.hidden && now >= resumeAt) {
+        // Rocking: angle = A sin(ωt) with ω = speed / A, so the peak speed is still `speed`.
+        const step = rock > 0 ? rock * (Math.sin((speed / rock) * (t + dt)) - Math.sin((speed / rock) * t)) : speed * dt;
+        t += dt;
+        stageRef.current?.rotateCameraAroundTarget(step);
+      }
+    };
+    const start = () => {
+      if (!frame) {
+        last = 0;
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+
+    const io = new IntersectionObserver((entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      if (visible) start();
+      else stop();
+    });
+    io.observe(container);
+
+    const enter = () => {
+      hovering = true;
+    };
+    const leave = () => {
+      hovering = false;
+      resumeAt = performance.now() + RESUME_AFTER_MS;
+    };
+    // Mouse hover pauses; touch never sets hover, so a tap or scroll doesn't stall it.
+    const pointerEnter = (e: PointerEvent) => e.pointerType === 'mouse' && enter();
+    const pointerLeave = (e: PointerEvent) => e.pointerType === 'mouse' && leave();
+    container.addEventListener('pointerenter', pointerEnter);
+    container.addEventListener('pointerleave', pointerLeave);
+
+    return () => {
+      stop();
+      io.disconnect();
+      container.removeEventListener('pointerenter', pointerEnter);
+      container.removeEventListener('pointerleave', pointerLeave);
+    };
+  }, [props.autoRotate, props.autoRotateRock]);
 
   // Keep the stage's fog colour in sync with the surrounding background.
   // The canvas itself is transparent (see ViewerStage constructor) — we
