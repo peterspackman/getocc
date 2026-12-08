@@ -1,0 +1,201 @@
+---
+sidebar_label: tb
+sidebar_position: 3
+---
+
+import InteractiveCommand from '@site/src/components/InteractiveCommand';
+import TbHelp from './_help/tb.md';
+
+export const water = `3
+water
+O   -0.7021961  -0.0560603   0.0099423
+H   -1.0221932   0.8467758  -0.0114887
+H    0.2575211   0.0421215   0.0052190`;
+
+export const urea = `data_urea
+_symmetry_space_group_name_H-M   'P -4 21 m'
+_symmetry_Int_Tables_number      113
+loop_
+_symmetry_equiv_pos_site_id
+_symmetry_equiv_pos_as_xyz
+1 x,y,z
+2 -y,x,-z
+3 -x,-y,z
+4 y,-x,-z
+5 1/2-x,1/2+y,-z
+6 1/2+y,1/2+x,z
+7 1/2+x,1/2-y,-z
+8 1/2-y,1/2-x,z
+_cell_length_a                   5.582
+_cell_length_b                   5.582
+_cell_length_c                   4.686
+_cell_angle_alpha                90
+_cell_angle_beta                 90
+_cell_angle_gamma                90
+loop_
+_atom_site_label
+_atom_site_type_symbol
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+C1 C 0.00000 0.50000 0.32720
+H1 H 0.26900 0.76900 0.27900
+H2 H 0.14200 0.64200 -0.02800
+N1 N 0.14550 0.64550 0.18000
+O1 O 0.00000 0.50000 0.59660`;
+
+# `occ tb`
+
+GFN2-xTB tight binding: roughly DFT-quality geometries and interaction energies, at a tiny
+fraction of the cost. It covers H to Rn. Molecules and periodic crystals both work, though
+molecules get more features (see the table below).
+
+```bash
+occ tb <input> [options]
+```
+
+<InteractiveCommand
+  id="tb-quick"
+  command="occ tb water.xyz"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water.owf.json']}
+/>
+
+This is GFN2-xTB as in the `xtb` program: self-consistent charges, atomic multipoles (CAMM),
+and D4 dispersion that's updated self-consistently with the charges. It is occ's own
+implementation, not a wrapper around `xtb`.
+
+## Input
+
+| Extension | Treated as |
+|---|---|
+| `.xyz` | molecule |
+| `.cif` | crystal |
+| `.gen` (DFTB+) | crystal if it has a cell (`S`/`F`), molecule otherwise (`C`) |
+
+## What works where
+
+| | Molecule | Crystal |
+|---|---|---|
+| Single point | ✓ | ✓ (with `-k` for k-points) |
+| `--multiplicity` (open shell) | ✓ | |
+| `--etemp` | ✓ | |
+| `-s` solvent | ✓ | |
+| `--opt` | ✓ | |
+| `--freq` | ✓ | |
+| `-L` lattice energy | | ✓ |
+
+:::warning
+Options that don't apply to your input are ignored **silently**. `occ tb urea.cif --opt` runs a
+single point and exits happily.
+:::
+
+## Molecules
+
+```bash
+occ tb water.xyz                         # single point
+occ tb water.xyz -s water                # + SMD solvation free energy
+occ tb water.xyz --opt --freq            # optimise, then frequencies
+occ tb water.xyz --opt --freq -s water   # the same, in solvent
+occ tb ch3.xyz --multiplicity=2          # open shell (spin-unrestricted)
+```
+
+**Solvent.** With `-s`, occ runs the SCC twice, gas phase then solvated, and prints the
+difference split into electrostatic and CDS parts:
+
+```text
+Solvation: SMD-xtb(solvent='water', eps=78.355)
+  dG(solv)          :    -23.032 kJ/mol (-5.505 kcal/mol)
+    electrostatic   :    -31.877 kJ/mol
+    CDS             :      6.186 kJ/mol
+```
+
+The reaction field is driven by the full CAMM multipoles, not just the charges. Solvent names
+are the same 179 SMD solvents as [`occ scf`](./scf#solvent). The wavefunction written is the
+gas-phase one.
+
+**Optimisation.** `--opt` uses the same TRIC optimiser as `occ scf --driver=opt`, with the
+analytic gradient. It writes `water_opt.xyz`, `water_trj.xyz` and `water_opt.owf.json`. Use
+`--opt-max-iterations` to cap the number of steps (default 100).
+
+**Frequencies.** The Hessian is a finite difference of the analytic gradient (about 6N
+gradients), with translations and rotations projected out. It's written to `water_freq.json`.
+Without `--opt`, frequencies are computed at the input geometry as given. If that isn't a
+minimum you'll see imaginary modes.
+
+<InteractiveCommand
+  id="tb-opt-freq"
+  command="occ tb water.xyz --opt --freq"
+  inputFiles={{ 'water.xyz': water }}
+  expectedOutputs={['water_opt.xyz', 'water_freq.json']}
+/>
+
+**Open shell.** `--multiplicity` above 1 runs spin-unrestricted GFN2. `--spin-polarization 0`
+turns off the spin-polarisation term, which reproduces plain `xtb --uhf`. If the SCC oscillates,
+raise `--etemp` (the Fermi smearing temperature, default 300 K).
+
+## Crystals
+
+```bash
+occ tb urea.cif                 # Γ-point single point
+occ tb urea.cif -k 3 3 3 -L     # k-mesh, then the lattice energy
+```
+
+`-L` subtracts the energy of each isolated molecule from the crystal energy and reports a
+lattice energy per molecule:
+
+<InteractiveCommand
+  id="tb-lattice"
+  command="occ tb urea.cif -k 3 3 3 -L"
+  inputFiles={{ 'urea.cif': urea }}
+/>
+
+**Converge the k-mesh.** The default is the Γ point only, which is fine for big cells and wrong
+for small ones. Urea's cell is 5.6 × 5.6 × 4.7 Å:
+
+| `-k` | E<sub>lat</sub> (kJ/mol) |
+|---|---|
+| Γ only | −98.7 |
+| `2 2 2` | −122.9 |
+| `3 3 3` | −123.7 |
+| `4 4 4` | −123.7 |
+
+A rough guide: pick each n so that n × (cell length) is around 15 Å or more, then check by
+going one higher.
+
+The wavefunction written for a crystal is a Γ-point snapshot of the central cell. It's fine for
+`cube` or `isosurface` pictures, but it isn't the full periodic solution.
+
+**vs `occ elat -m gfn2`.** That sums GFN2 *pair* energies instead. For urea it gives −134.9
+kJ/mol, against −123.7 from the periodic calculation. The gap comes from many-body effects that
+a pair sum misses. Use `-L` for the GFN2 lattice energy; use `elat` when you want the
+breakdown by pair.
+
+## Switching terms off
+
+```bash
+occ tb water.xyz --no-multipoles   # charges only, no anisotropic electrostatics
+occ tb water.xyz --no-dispersion   # drop D4
+```
+
+Handy for picking an energy apart. Both are ignored with `--opt`.
+
+## Output
+
+| File | When |
+|---|---|
+| `<stem>.owf.json` | always (or `-o fchk`, `-o json fchk`; pass `-o ""` for none) |
+| `<stem>_opt.xyz`, `<stem>_trj.xyz`, `<stem>_opt.owf.json` | `--opt` |
+| `<stem>_freq.json` | `--freq` |
+
+`<stem>.owf.json` is the same name [`occ scf`](./scf) uses, so running `tb` after `scf` on the
+same input overwrites the DFT wavefunction.
+
+## All options
+
+<details>
+<summary><code>occ tb --help</code></summary>
+
+<TbHelp />
+
+</details>
