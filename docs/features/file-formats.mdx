@@ -74,18 +74,18 @@ case-sensitive (`water.XYZ` is an "unknown file type"), except for wavefunction 
 
 | Extension | What | Units | Read by | Written by |
 |---|---|---|---|---|
-| `.xyz` | molecule | Å | `scf`, `tb`, `cube`, `isosurface`, `describe`, `view`, `cosmo-rs` | `scf`/`tb` `--opt` (`_opt.xyz`, `_trj.xyz`), `dma --write-oriented-xyz`, `dimers --xyz` |
+| `.xyz` | molecule | Å | `scf`, `tb`, `cube`, `isosurface`, `describe`, `view`, `cosmo-rs` | `scf --driver opt`, `tb --opt` (`_opt.xyz`, `_trj.xyz`), `dma --write-oriented-xyz`, `elat` (one per dimer) |
 | `.gjf`, `.com` | Gaussian input | Å | `scf` | |
 | `.json` | QCSchema input | **bohr** | `scf` | |
-| `.gen` | DFTB+ geometry | Å or fractional | `tb`, `view`, and the crystal commands marked below | |
+| `.gen` | DFTB+ geometry | Å or fractional | `tb`, `view` (cluster `C` files only), and the crystal commands marked below | |
 | `.cif` | crystal | fractional, cell in Å | every crystal command | `elat --normalize-hbonds` (`_norm.cif`), `ropt` (`_opt.cif`) |
-| `.res`, `.ins` | SHELX crystal | fractional, cell in Å | `describe`, `view`, `compack`, `cg`, `embed`, `surface_cuts` | |
+| `.res`, `.ins` | SHELX crystal | fractional, cell in Å | `describe`, `view`, `compack`, `cg`, `embed`, `surface_cuts`, `cube --crystal` | |
 | `.owf.json` (+ `.cbor`, `.msgpack`, `.bson`, `.ubjson`) | occ wavefunction | bohr | `dma`, `cube`, `isosurface`, `pair` | `scf`, `tb` |
 | `.fchk`, `.fch` | Gaussian formatted checkpoint | bohr | same as above | `scf`, `tb` with `-o fchk` |
 | `.molden`, `.molden.input` | Molden | bohr or Å (file says) | same as above | `scf`, `tb` with `-o molden` |
 | `.cube` | Gaussian cube | bohr, a.u. values | | `cube` |
 | `.ggrid`, `.pgrid` | CrystalExplorer grids | | | `cube` |
-| `.ply` | triangle mesh | Å | | `isosurface`, `cg` |
+| `.ply` | triangle mesh | Å | | `isosurface`, `cg`, `elastic` |
 | `.gmf` | GDIS morphology | | | `cg` |
 | `.punch`, `.mols` | GDMA punch, neighcrys axes | punch: Å, a.u. multipoles | | `dma` |
 | `*_results.json`, `--json` | results | kJ/mol, Å | | `elat`, `cg`, `dma`, `describe`, `dimers`, `pair`, ... |
@@ -162,8 +162,8 @@ QCSchema file to `dma` and it fails with `key 'electrons' not found`.
 
 ### DFTB+ `.gen`
 
-`occ tb`, `occ view` and the crystal commands that use the general loader (below) read DFTB+ gen
-files:
+`occ tb` and the crystal commands that use the general loader (below) read DFTB+ gen files.
+`occ view` reads only cluster (`C`) gen files:
 
 ```text title="nacl.gen"
 2 F
@@ -192,9 +192,9 @@ Who reads what:
 | Reader | Formats | Commands |
 |---|---|---|
 | CIF only, first data block | `.cif` | `elat`, `dimers`, `ropt`, `isosurface`, `elastic --crystal` |
-| general loader, first block | `.cif`, `.res`/`.ins`, `.gen` | `cg`, `embed`, `surface_cuts`, `cube` (crystal input or `--crystal`) |
+| general loader, first block | `.cif`, `.res`/`.ins`, `.gen` | `cg`, `embed`, `surface_cuts`, `cube --crystal` (a positional crystal must be `.cif`) |
 | `tb` | `.cif`, `.gen` | `tb` (no SHELX) |
-| every block | `.cif` (all blocks), `.res`/`.ins` | `describe`, `view`, `compack` |
+| every block | `.cif` (all blocks), `.res`/`.ins` (and `.gen` for `compack`) | `describe`, `view`, `compack` |
 
 So a multi-block CIF works with `describe` (one record per block), but `elat` quietly uses the
 first block. `ropt` also takes an occ structure JSON (see [`occ dma`](../cli/dma#force-field-input-for-ropt)).
@@ -264,7 +264,7 @@ instructions. Coded parameters are decoded the way ShelXL does it:
 |---|---|
 | `10.5` | fixed at 0.5 |
 | `21.0` | 1.0 × free variable 2 |
-| `-21.0` | 1.0 × (free variable 2 − 1) |
+| `-21.0` | 1.0 × (1 − free variable 2) |
 | U = `-1.2` | riding: 1.2 × U<sub>eq</sub> of the previous non-riding atom |
 
 Elements come from the `SFAC` index. `x y z sof U` is isotropic; `x y z sof U11 U22 U33 U23 U13 U12`
@@ -375,7 +375,7 @@ Watch out for the `.input` extension: any `*.input` file is read as Molden.
 | `.ggrid` | `occ cube --format ggrid` | CrystalExplorer binary grid |
 | `.pgrid` | `occ cube --format pgrid`, crystal voids | periodic: no repeated end point on each axis |
 | points `.txt` | `occ cube --points` | in: count, then `x y z` in bohr; out: `x y z value` |
-| `.ply` | `occ isosurface`, `occ cg` | binary by default, `--ascii` for text. Vertices in Å. |
+| `.ply` | `occ isosurface`, `occ cg`, `occ elastic` | binary by default, `--ascii` for text. Vertices in Å. |
 | `.gmf` | `occ cg` | GDIS morphology, the same Wulff shapes as the `.ply` |
 
 `occ isosurface` writes `surface.ply` by default (`-o` takes a template, `{}` is replaced by the
@@ -414,6 +414,9 @@ go at the top.
 
 Anything also given on the command line wins over the file: `occ --config water.toml scf --basis
 sto-3g` runs STO-3G. The ini form is the same without the quotes (`basis = 3-21g`).
+
+Watch out: without `--config`, occ still reads `occ_input.toml` from the current directory if
+there is one. A stray one changes your runs silently.
 
 ## Known problems in 0.10.0
 

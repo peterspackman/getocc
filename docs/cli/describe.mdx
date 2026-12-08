@@ -86,11 +86,12 @@ U = 0.1 Å² and an occupancy of 0.5 instead, so the two differ for such files.
 
 - `values` holds `shape[0] × shape[1]` numbers: `values[n * 8 + j]` is radial order n at
   angular level `l[j]`.
-- `block` is the CIF data block, or the file name for `.res`/`.ins`. `index` is its
+- `block` is the CIF data block, or the file name's stem for `.res`/`.ins`. `index` is its
   position in the file, from 0, since block names can repeat.
 - A structure that can't be described (a data block with no cell, say) is still a record,
-  with an `error` instead of `values` and `hash`, so records line up with the input. The
-  command only fails if nothing at all could be described.
+  with an `error` instead of `values` and `hash`, so records line up with the input. With
+  `--json` or `--jsonl` the command only fails if nothing at all could be described; without
+  them, any failure is an error.
 
 `--jsonl` writes the same: a header line (everything but `records`), then one record per
 line.

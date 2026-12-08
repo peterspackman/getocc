@@ -3,9 +3,9 @@ sidebar_label: References
 sidebar_position: 6
 ---
 
-# References & Citation
+# References and citation
 
-If you use OCC in your research, please cite the relevant publications below. Always cite the methods and models you actually used — not just OCC itself — alongside the core dependencies and any underlying functionals.
+If you use OCC in your research, cite it, and cite the methods and models you used, along with the core dependencies and the functionals.
 
 ## Citing OCC
 
@@ -27,7 +27,7 @@ The primary reference for the OCC software is the JOSS paper:
 }
 ```
 
-To cite a specific release of the software (reproducibility), use the [Zenodo DOI](https://doi.org/10.5281/zenodo.10703204) — each version has its own DOI; the link above resolves to the latest.
+To cite a specific release, use [Zenodo](https://doi.org/10.5281/zenodo.10703204). Each version has its own DOI; this one resolves to the latest.
 
 ```bibtex
 @software{occ_zenodo,
@@ -39,7 +39,7 @@ To cite a specific release of the software (reproducibility), use the [Zenodo DO
 }
 ```
 
-## Intermolecular Interaction Energy Models
+## Interaction energy models
 
 ### CE-1p
 
@@ -96,7 +96,7 @@ CE-HF and the extension to metal complexes, salts and open-shell systems:
 }
 ```
 
-## Elastic Tensors from Pairwise Energies
+## Elastic tensors from pair energies
 
 If you use OCC's elastic-tensor fitting (the Equilibrium Pairwise Model, EPM), please cite:
 
@@ -132,6 +132,19 @@ For background on what experimental elastic tensors actually measure (and why mo
 }
 ```
 
-## Other Methods
+## Other methods
 
-If you use functionals or basis sets through OCC, cite their original papers too, and libxc for DFT. The [OCC README](https://github.com/peterspackman/occ#citation) lists what to cite for GFN2-xTB, openCOSMO-RS and RINSE.
+Cite the original papers for the functionals and basis sets you use. For the rest, by what you ran:
+
+| If you used | Cite |
+|---|---|
+| any DFT (`scf` with a functional) | Lehtola et al., *SoftwareX* **7**, 1 (2018), libxc. [doi:10.1016/j.softx.2017.11.002](https://doi.org/10.1016/j.softx.2017.11.002) |
+| any integrals (everything quantum-chemical) | Sun, *J. Comput. Chem.* **36**, 1664 (2015), libcint. [doi:10.1002/jcc.23981](https://doi.org/10.1002/jcc.23981) |
+| `-d4` | Caldeweyher et al., *J. Chem. Phys.* **150**, 154122 (2019). [doi:10.1063/1.5090222](https://doi.org/10.1063/1.5090222) |
+| `-xdm`, `ce-1p`/`ce-2p`/`ce-5p` | Becke & Johnson, *J. Chem. Phys.* **127**, 154108 (2007). [doi:10.1063/1.2795701](https://doi.org/10.1063/1.2795701) |
+| `-s` (SMD), `occ cg` | Marenich, Cramer & Truhlar, *J. Phys. Chem. B* **113**, 6378 (2009). [doi:10.1021/jp810292n](https://doi.org/10.1021/jp810292n) |
+| `gfn2`, `occ tb` | Bannwarth, Ehlert & Grimme, *J. Chem. Theory Comput.* **15**, 1652 (2019). [doi:10.1021/acs.jctc.8b01176](https://doi.org/10.1021/acs.jctc.8b01176) |
+| `occ cosmo-rs` | Gerlach et al., *Fluid Phase Equilib.* **560**, 113472 (2022). [doi:10.1016/j.fluid.2022.113472](https://doi.org/10.1016/j.fluid.2022.113472) |
+| `occ compack` | Chisholm & Motherwell, *J. Appl. Cryst.* **38**, 228 (2005). [doi:10.1107/S0021889804027074](https://doi.org/10.1107/S0021889804027074) |
+
+For RINSE, see the [rinse-descriptor](https://github.com/DuMOCC-Group/rinse-descriptor) repository and the [OCC README](https://github.com/peterspackman/occ#citation).

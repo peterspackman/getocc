@@ -33,7 +33,7 @@ or if `--multiplicity` is above 1. A name starting with `g` (`ghf`) gives a gene
 spin-mixed reference. `rohf` isn't a method name: occ treats it as a functional and stops with
 `Unknown functional name rohf`.
 
-Coulomb is always density-fitted by default, and exchange is too below 600 basis functions (see
+Coulomb is density-fitted by default, and exchange is too below 600 basis functions (see
 [Speed](../cli/scf#speed)). That costs a little accuracy. For water in cc-pVDZ the default run
 gives −76.026513 Ha, and `--ri none` gives −76.026546 Ha, which matches ORCA 6.1 (NoRI) to
 1 × 10⁻⁹ Ha.
@@ -131,7 +131,8 @@ give r²SCAN-D4. Check the log.
 **XDM** computes the dispersion coefficients from the converged density (exchange-hole dipole
 moments), so it adds a few tens of ms per run on small molecules. Parameters are in
 `src/xdm/xdm_parameters.cpp` (taken from postg's aug-cc-pVTZ set): `hf`, `pbe`, `b86bpbe`,
-`blyp`, `bp86`, `b3lyp`, `pbe0`, `camb3lyp`, `tpss`, `b97`, and a few others. Anything else gets
+`blyp`, `bp86`, `b3lyp`, `pbe0`, `camb3lyp`, `tpss`, `b97` (its parameters are B97-D's, not the
+hybrid B97 that the `b97` shortcut runs), and a few others. Anything else gets
 a1 = 0.7, a2 = 1.4 with a warning. That includes `cam-b3lyp`, because the table spells it
 `camb3lyp`. Set your own with `--xdm-a1` and `--xdm-a2`.
 

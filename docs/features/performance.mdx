@@ -17,7 +17,8 @@ native 0.10.0 build.
 
 ## Integral engine
 
-Gaussian integrals come from [libcint](https://github.com/sunqm/libcint) (6.1.2, built in).
+Gaussian integrals come from [libcint](https://github.com/sunqm/libcint) (6.1.x, built in from a
+[fork](https://github.com/peterspackman/libcint)).
 qcint, the SIMD fork, is a build option (`USE_QCINT`) and is off by default.
 
 Four-centre integrals are screened with Schwarz bounds. The cutoff is `--integral-precision`
@@ -185,7 +186,7 @@ What to take from it:
 ### When the default picks COSX for you
 
 Same molecule, HF/def2-TZVP (494 basis functions, 8 threads). That's under the 600 crossover,
-but the packed 3-centre store would be 1.2 GiB:
+but occ estimates the packed 3-centre store at 1.2 GiB (it comes to 1014 MiB when built):
 
 ```text
 DF exchange would need 1200 MiB of stored 3-centre integrals, over the 512 MiB limit (--df-max-memory); using COSX instead

@@ -96,7 +96,7 @@ the others, where `compack` finds 2 to 5.
 | `--inversion` | `auto` | allow overlays through an inversion. `auto` allows them when either crystal has an improper operation (inversion, mirror, glide), since then the mirror image of each environment is in that crystal too. `on` treats enantiomorphic packings as the same |
 | `--max-rmsd` | 0 (off) | also require the full-cluster RMSD to be under this (Å) |
 | `--all-atoms` | off | include hydrogens. By default only heavy atoms, unless that leaves a molecule's orientation undetermined |
-| `--json` | | one record per comparison: `a`, `b`, `n_matched`, `n_neighbours`, `rmsd`, `inverted`, `same_packing` |
+| `--json` | | one record per comparison: `a`, `b`, `n_matched`, `n_neighbours`, `rmsd`, `inverted`, `same_packing`, and `error` if it failed |
 | `--view` | | step through the overlays in the terminal viewer (not in the browser) |
 
 In `--view`, the central molecule is blue, matched ones green, matched but more than 1 Å

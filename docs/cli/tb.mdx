@@ -93,7 +93,8 @@ analytic gradient. It writes `water_opt.xyz`, `water_trj.xyz` and `water_opt.owf
 **Frequencies.** The Hessian is a finite difference of the analytic gradient (about 6N
 gradients), with translations and rotations projected out. It's written to `water_freq.json`.
 Without `--opt`, frequencies are computed at the input geometry as given. If that isn't a
-minimum you'll see imaginary modes.
+minimum you'll see imaginary modes. They're also gas-phase even with `-s`: only `--opt --freq`
+gives solvated frequencies.
 
 <InteractiveCommand
   id="tb-opt-freq"
@@ -150,13 +151,15 @@ occ tb water.xyz --no-multipoles   # charges only, no anisotropic electrostatics
 occ tb water.xyz --no-dispersion   # drop D4
 ```
 
-Handy for picking an energy apart. Both are ignored with `--opt`.
+Handy for picking an energy apart. The optimiser ignores both, but the `--freq` Hessian that
+follows applies them, giving frequencies from a different model than the geometry. Don't combine
+them with `--opt`.
 
 ## Output
 
 | File | When |
 |---|---|
-| `<stem>.owf.json` | always (or `-o fchk`, `-o json fchk`; pass `-o ""` for none) |
+| `<stem>.owf.json` | always except with `--opt` (or `-o fchk`, `-o json fchk`; pass `-o ""` for none) |
 | `<stem>_opt.xyz`, `<stem>_trj.xyz`, `<stem>_opt.owf.json` | `--opt` |
 | `<stem>_freq.json` | `--freq` |
 

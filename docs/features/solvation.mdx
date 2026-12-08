@@ -63,15 +63,14 @@ correction.
 
 **Cavity.** Each atom gets a 146-point Lebedev sphere at its SMD intrinsic Coulomb radius
 (H 1.20, C 1.85, N 1.89, O 1.52, F 1.73, Si 2.47, P 2.12, S 2.49, Cl 2.38, Br 3.06 Å; other
-elements fall back to the vdW radius). O shrinks with the solvent's acidity, as in SMD. There's no
+elements fall back to the vdW radius; Table 3 of [Marenich, Cramer & Truhlar](https://doi.org/10.1021/jp810292n)).
+O grows as the solvent gets less acidic (r = 1.52 + 1.8(0.43 − α) Å for α < 0.43), as in SMD. There's no
 probe, and the cavity is smooth, with points switched off over 0.1 bohr rather than cut. That's
 what makes the energy differentiable. Water gets a 35.9 Å² cavity with 272 points.
 
 **CDS** is the full SMD cavitation–dispersion–solvent structure term: geometry-dependent atomic
 surface tensions times the solvent-accessible area, built on vdW + 0.4 Å spheres. It depends
-only on the geometry, not the density. The radii come from Table 3 of
-[Marenich, Cramer & Truhlar](https://doi.org/10.1021/jp810292n) (cited in occ's
-`src/solvent/smd.cpp`).
+only on the geometry, not the density.
 
 **Solvents.** The 179 SMD solvents are in `share/solvent/smd.json`. Neither `scf` nor `tb` can
 list them, but `cg` can, and it takes any argument (even a file that doesn't exist):
@@ -97,8 +96,8 @@ The water minimum in water converges in 5 steps (0.5 s). The analytic Hessian gi
 `--driver=opt` doesn't print ΔG<sub>solv</sub>; run a single point on `water_opt.xyz` for that.
 
 **DRACO.** `--draco` rescales the Coulomb radii by EEQ charges and coordination number.
-For water in water the O radius drops from 1.52 to 1.30 Å, and ΔG<sub>solv</sub> goes from
-−31.2 to −38.5 kJ/mol. It has no derivatives: `--draco` with `--driver=opt` (or a Hessian) stops
+For water in water (at the B3LYP minimum, as in the table below) the O radius drops from 1.52
+to 1.30 Å, and ΔG<sub>solv</sub> goes from −31.2 to −38.5 kJ/mol. It has no derivatives: `--draco` with `--driver=opt` (or a Hessian) stops
 with `Solvation gradients are not available with DRACO-scaled cavity radii`.
 
 `-f surface.txt` writes the cavity: `atom_idx x y z area q asc`, positions and areas in bohr.
@@ -268,14 +267,14 @@ B3LYP/def2-SVP, with `--liquid-volume 30.01` for every solute.
 
 Times are on 8 threads, for the whole run (gas plus solvated). The water experimental value
 is the one occ's test suite checks against (`tests/solvent_tests.cpp`, the openCOSMO-RS
-end-to-end test). There are no others in the source, hence the gaps. SMD moves by 2–4 kJ/mol
+end-to-end test). There are no others in the source, hence the gaps. SMD moves by 2–4 kJ/mol (methanol 1.8)
 from def2-SVP to def2-TZVP. openCOSMO-RS costs the most because of its two SCFs and the 590-point
 cavity.
 
 ## Missing or broken in 0.10.0
 
 - **No solvent segment files ship**, so `occ cosmo-rs --solvent` fails until you make one.
-  `--list-available-solvents` lists the stem of every `.json` in the current directory,
+  `occ cosmo-rs --list-available-solvents` lists the stem of every `.json` in the current directory,
   `.owf.json` wavefunctions included (`water.owf`, `water.solvated.owf`, ...).
 - **`occ cosmo-rs --method hf` fails** with `Unknown functional name hf`. The gas-phase SCF only
   takes DFT functionals. (`occ cg -m ce-hf --solvation-model cosmo-rs` works.)

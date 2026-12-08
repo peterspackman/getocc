@@ -35,7 +35,7 @@ with an error.
 | meta-GGA, restricted (e.g. `r2scan`) | ✓ | analytic |
 | meta-GGA, unrestricted | ✓ | finite differences |
 | VV10 functionals (e.g. `wb97m-v`) | ✓ | finite differences |
-| `-d4`, `-xdm` dispersion | ✓ | **fails**, see below |
+| `-d4`, `-xdm` dispersion | ✓ | DFT: **fails**; HF: analytic, but without the dispersion. See below |
 | SMD solvent (`-s`) | ✓ | analytic |
 | GFN2-xTB (`scf ... gfn2` or `occ tb`) | ✓ | finite differences of gradients |
 | MP2, CCSD, CCSD(T) | ✗ (`Not implemented: MP2 gradients ...`) | ✗ |
@@ -129,7 +129,7 @@ on the coarse grid and the rest on GRIDX3, so the final gradient matches the ene
 |---|---|
 | `<stem>_opt.xyz` | final geometry; the comment line has the energy |
 | `<stem>_trj.xyz` | every step, `Step N Energy=...` in each comment |
-| `<stem>.owf.json` | wavefunction at the final geometry (from `occ tb`: `<stem>_opt.owf.json`) |
+| `<stem>.owf.json` | wavefunction at the final geometry (`<stem>.solvated.owf.json` with `-s`; from `occ tb`: `<stem>_opt.owf.json`) |
 | `occ_step_log.txt` | per-step geometry and gradient, with `--opt-step-log` |
 | `opt_step_NNN.owf.json` | a wavefunction per step, with `--opt-write-wavefunctions` |
 
@@ -202,7 +202,7 @@ geometry is used as given. `occ tb --freq` without `--opt` does this directly.
 :::
 
 :::warning[Dispersion breaks frequencies]
-With a `-d4` or `-xdm` method the optimisation works, then the Hessian fails:
+With a DFT `-d4` or `-xdm` method the optimisation works, then the Hessian fails:
 
 ```text
 Failed to compute vibrational frequencies: Unknown functional name b3lyp-d4
@@ -211,6 +211,9 @@ Failed to compute vibrational frequencies: Unknown functional name b3lyp-d4
 With `--driver opt --freq` it's logged and the run exits 0 without `_freq.json` (seen with
 `b3lyp-d4` and `b86bpbe-xdm`). `b3lyp-d4` with `--driver ts`, which needs a Hessian up front,
 aborts. `--hessian-method fd` doesn't help.
+
+HF is worse, because it doesn't fail: `hf-d4 --driver opt --freq` optimises with D4, then
+computes the Hessian without it, so the frequencies belong to a different model.
 :::
 
 ## Transition states

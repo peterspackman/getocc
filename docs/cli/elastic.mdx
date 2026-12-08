@@ -54,7 +54,9 @@ Urea is tetragonal, and the tensor shows it: C11 = C22, C44 = C55. It's three ti
 along c (C33 = 99 GPa), the direction of its hydrogen-bonded chains, than along a.
 
 The lattice energy here is per cell of two molecules, −191.1 kJ/mol each, against −134.9
-from `elat`. The difference is the 281 repulsive pairs `elastic_fit` drops.
+from `elat`. Most of the difference is the 281 repulsive pairs `elastic_fit` drops: adding back
+their +121.4 kJ/mol per cell gives −130.4 per molecule. The last 4.5 kJ/mol we haven't tracked
+down.
 
 The model is coarse: each molecule becomes a point at its centre of mass, and each pair
 becomes a Lennard-Jones potential whose well depth is the pair's total energy and whose
