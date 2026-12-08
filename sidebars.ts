@@ -18,7 +18,22 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Command line',
       collapsed: false,
-      items: ['cli/overview', 'cli/scf', 'cli/tb', 'cli/dma', 'cli/cube', 'cli/isosurface', 'cli/elat', 'cli/elastic', 'cli/cg', 'cli/compack', 'cli/describe', 'cli/lua'],
+      items: [
+        'cli/overview',
+        'cli/scf',
+        'cli/elat',
+        'cli/cg',
+        'cli/dma',
+        'cli/cube',
+        'cli/isosurface',
+        'cli/lua',
+        {
+          type: 'category',
+          label: 'More commands',
+          collapsed: true,
+          items: ['cli/tb', 'cli/elastic', 'cli/dimers', 'cli/compack', 'cli/describe'],
+        },
+      ],
     },
     {
       type: 'category',
