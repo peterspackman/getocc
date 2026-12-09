@@ -1,15 +1,34 @@
-import React, { type ReactNode } from 'react';
+import React, { type ReactNode, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
-import { useLocation } from '@docusaurus/router';
+import { useHistory, useLocation } from '@docusaurus/router';
 import Layout from '@theme/Layout';
 import DocSidebar from '@theme/DocSidebar';
 import TOC from '@theme/TOC';
 import Heading from '@theme/Heading';
 import Admonition from '@theme/Admonition';
 import type { Binding, Doc, Lang, Member, Param, TypeText } from '../model';
-import type { PageData } from '../index';
-import { bindingUsage, groupBindings, LANG_LABEL, LANGS, memberSections, pagePath, plainText, shortName, type MemberGroup, type SidebarItem } from '../pages';
+import type { ChildSummary, PageData } from '../index';
+import {
+  bindingUsage,
+  groupBindings,
+  LANG_LABEL,
+  LANGS,
+  languageSections,
+  memberSections,
+  pagePath,
+  parseViewLang,
+  plainText,
+  shortName,
+  VIEW_LABEL,
+  VIEW_LANGS,
+  VIEW_SLUG,
+  type LangEntry,
+  type MemberGroup,
+  type SidebarItem,
+  type ViewLang,
+} from '../pages';
+import { EXTRAS_ANCHOR } from '../search';
 import ApiSearch from './ApiSearch';
 import styles from './styles.module.css';
 
@@ -246,17 +265,116 @@ function Group({ g, base, cls }: { g: MemberGroup; base: string; cls?: Partial<R
   );
 }
 
+// --- Language view -----------------------------------------------------------------------
+
+const STORAGE_KEY = 'occ-api-lang';
+
+/**
+ * The language the reader is browsing in. Pages are rendered as C++ at build time; after
+ * hydration ?lang= or the last choice (localStorage) switches the view. Choosing one updates
+ * both, so the address can be shared.
+ */
+function useViewLang(): [ViewLang, (l: ViewLang) => void] {
+  const [lang, setLangState] = useState<ViewLang>('cpp');
+  const history = useHistory();
+  const { search } = useLocation();
+  useEffect(() => {
+    const fromUrl = parseViewLang(new URLSearchParams(search).get('lang'));
+    let stored: ViewLang | undefined;
+    try {
+      stored = parseViewLang(localStorage.getItem(STORAGE_KEY));
+    } catch {
+      stored = undefined;
+    }
+    setLangState(fromUrl ?? stored ?? 'cpp');
+  }, [search]);
+  const setLang = (l: ViewLang) => {
+    setLangState(l);
+    try {
+      localStorage.setItem(STORAGE_KEY, l);
+    } catch {
+      // Private mode: the choice lasts for this page only.
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (l === 'cpp') params.delete('lang');
+    else params.set('lang', VIEW_SLUG[l]);
+    const q = params.toString();
+    history.replace({ pathname: window.location.pathname, search: q ? `?${q}` : '', hash: window.location.hash });
+  };
+  return [lang, setLang];
+}
+
+function LangSwitch({ lang, setLang }: { lang: ViewLang; setLang: (l: ViewLang) => void }) {
+  return (
+    <div className={styles.langSwitch} role="group" aria-label="Language">
+      {VIEW_LANGS.map((l) => (
+        <button key={l} type="button" aria-pressed={l === lang} className={clsx(l === lang && styles.langActive)} onClick={() => setLang(l)}>
+          {VIEW_LABEL[l]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A variable name for examples: Wavefunction -> wfn-style "wavefunction" */
+const instanceName = (cls: string) => cls.charAt(0).toLowerCase() + cls.slice(1);
+
+function usage(b: Binding, cls?: Partial<Record<Lang, string>>) {
+  const u = bindingUsage(b, cls);
+  if (b.kind !== 'method' && b.kind !== 'property') return u;
+  const owner = cls?.[b.lang]?.split('.').pop();
+  return owner ? `${instanceName(owner)}${u}` : u;
+}
+
+function LangEntryView({ e, lang, base, cls }: { e: LangEntry; lang: Lang; base: string; cls?: Partial<Record<Lang, string>> }) {
+  return (
+    <section className={styles.group}>
+      <Heading as="h3" id={e.id} className={styles.groupHeading}>
+        <code>{e.binding.name.split('.').pop()}</code>
+      </Heading>
+      <pre className={styles.signature}>
+        <code>{usage(e.binding, cls)}</code>
+      </pre>
+      {e.members.length === 0 ? (
+        <p className={styles.extrasNote}>Added by the {LANG_LABEL[lang]} bindings; there is no C++ member behind it.</p>
+      ) : (
+        e.members.map((m) => (
+          <div key={m.id} className={styles.overload}>
+            <div className={styles.cpp}>
+              <span className={styles.lang}>C++</span>
+              <Signature m={m} base={base} />
+            </div>
+            <MemberDocs m={m} base={base} />
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
 // --- Page ---------------------------------------------------------------------------------
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: SidebarItem[] }) {
+type Sidebars = Record<ViewLang, SidebarItem[]>;
+
+export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Sidebars }) {
   const { compound: c, base, version, crumbs, childSummaries } = page;
   const { pathname } = useLocation();
-  const sections = memberSections(c);
-  const namespaces = childSummaries.filter((k) => k.kind === 'namespace');
-  const classes = childSummaries.filter((k) => k.kind !== 'namespace');
-  const title = c.id === 'occ' ? 'occ API reference' : shortName(c.name);
+  const [lang, setLang] = useViewLang();
+  const isNamespace = c.kind === 'namespace';
+  const tongue: Lang | null = lang === 'cpp' ? null : lang;
+  // A class the language doesn't bind is shown as C++, with a note.
+  const unbound = tongue !== null && !isNamespace && !c.bindings?.[tongue];
+  const view: Lang | null = unbound ? null : tongue;
+
+  const sections = view ? [] : memberSections(c);
+  const langSections = view ? languageSections(c, view) : [];
+  const visible = (k: ChildSummary) => !tongue || k.langs.includes(tongue);
+  const namespaces = childSummaries.filter((k) => k.kind === 'namespace' && visible(k));
+  const classes = childSummaries.filter((k) => k.kind !== 'namespace' && visible(k));
+  const boundName = view && !isNamespace ? c.bindings![view]! : null;
+  const title = c.id === 'occ' ? (tongue ? `occ ${LANG_LABEL[tongue]} API` : 'occ API reference') : (boundName?.split('.').pop() ?? shortName(c.name));
   const header = c.file?.replace(/^include\//, '');
 
   const toc = [
@@ -266,22 +384,31 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
       { value: s.title, id: s.id, level: 2 },
       ...s.groups.map((g) => ({ value: `<code>${escapeHtml(g.name)}</code>`, id: g.id, level: 3 })),
     ]),
-    ...(c.extras?.length ? [{ value: 'Only in the bindings', id: 'bindings-only', level: 2 }] : []),
+    ...langSections.flatMap((s) => [
+      { value: s.title, id: s.id, level: 2 },
+      ...s.entries.map((e) => ({ value: `<code>${escapeHtml(e.binding.name.split('.').pop()!)}</code>`, id: e.id, level: 3 })),
+    ]),
+    ...(!view && c.extras?.length ? [{ value: 'Only in the bindings', id: EXTRAS_ANCHOR, level: 2 }] : []),
   ];
 
   return (
-    <Layout title={c.id === 'occ' ? 'API reference' : `${c.name} | API`} description={plainText(c.brief) || `${c.name} in the occ ${version} API: C++, Python, JavaScript and Lua`}>
+    <Layout
+      title={c.id === 'occ' ? 'API reference' : `${c.name} | API`}
+      description={plainText(c.brief) || `${c.name} in the occ ${version} API: C++, Python, JavaScript and Lua`}>
       <div className={styles.root}>
         <aside className={clsx('theme-doc-sidebar-container', styles.sidebar)}>
           <div className={styles.sidebarViewport}>
-            <DocSidebar sidebar={sidebar as never} path={pathname} onCollapse={() => {}} isHidden={false} />
+            <DocSidebar key={lang} sidebar={sidebar[lang] as never} path={pathname} onCollapse={() => {}} isHidden={false} />
           </div>
         </aside>
         <main className={styles.main}>
           <div className="container padding-top--md padding-bottom--lg">
             <div className="row">
               <div className={clsx('col', styles.content)}>
-                <ApiSearch />
+                <div className={styles.toolbar}>
+                  <ApiSearch />
+                  <LangSwitch lang={lang} setLang={setLang} />
+                </div>
                 <nav className={styles.crumbs} aria-label="Namespace">
                   {crumbs.map((cr) => (
                     <React.Fragment key={cr.path}>
@@ -296,7 +423,12 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
                       {title}
                       {c.id !== 'occ' && <span className={styles.kind}>{c.kind}</span>}
                     </Heading>
-                    {c.templateParams && (
+                    {unbound && (
+                      <p className={styles.notice}>
+                        {shortName(c.name)} isn’t bound in {LANG_LABEL[tongue!]}, so this is its C++ API.
+                      </p>
+                    )}
+                    {c.templateParams && !view && (
                       <pre className={styles.signature}>
                         <code>
                           <TemplateLine params={c.templateParams} base={base} />
@@ -305,7 +437,19 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
                       </pre>
                     )}
                     <dl className={styles.facts}>
-                      {header && c.kind !== 'namespace' && (
+                      {view && boundName && (
+                        <>
+                          <dt>{LANG_LABEL[view]}</dt>
+                          <dd>
+                            <code>{boundName}</code>
+                          </dd>
+                          <dt>C++</dt>
+                          <dd>
+                            <code>{c.name}</code>
+                          </dd>
+                        </>
+                      )}
+                      {header && !isNamespace && (
                         <>
                           <dt>Header</dt>
                           <dd>
@@ -313,7 +457,7 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
                           </dd>
                         </>
                       )}
-                      {c.bases && (
+                      {c.bases && !view && (
                         <>
                           <dt>Inherits</dt>
                           <dd>
@@ -328,15 +472,16 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
                           </dd>
                         </>
                       )}
-                      {LANGS.filter((l) => c.bindings?.[l]).map((l) => (
-                        <React.Fragment key={l}>
-                          <dt>{LANG_LABEL[l]}</dt>
-                          <dd>
-                            <code>{c.bindings![l]}</code>
-                          </dd>
-                        </React.Fragment>
-                      ))}
-                      {c.aliases && (
+                      {!view &&
+                        LANGS.filter((l) => c.bindings?.[l]).map((l) => (
+                          <React.Fragment key={l}>
+                            <dt>{LANG_LABEL[l]}</dt>
+                            <dd>
+                              <code>{c.bindings![l]}</code>
+                            </dd>
+                          </React.Fragment>
+                        ))}
+                      {c.aliases && !view && (
                         <>
                           <dt>Also as</dt>
                           <dd>
@@ -349,7 +494,7 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
                           </dd>
                         </>
                       )}
-                      {c.file && c.kind !== 'namespace' && (
+                      {c.file && !isNamespace && (
                         <>
                           <dt>Source</dt>
                           <dd>
@@ -391,13 +536,28 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
                     </section>
                   ))}
 
-                  {c.extras && c.extras.length > 0 && (
+                  {view &&
+                    langSections.map((s) => (
+                      <section key={s.id}>
+                        <Heading as="h2" id={s.id}>
+                          {s.title}
+                        </Heading>
+                        {s.entries.map((e) => (
+                          <LangEntryView key={e.id} e={e} lang={view} base={base} cls={c.bindings} />
+                        ))}
+                      </section>
+                    ))}
+                  {view && isNamespace && langSections.length === 0 && namespaces.length + classes.length === 0 && (
+                    <p className={styles.extrasNote}>Nothing in this namespace is bound in {LANG_LABEL[view]}.</p>
+                  )}
+
+                  {!view && c.extras && c.extras.length > 0 && (
                     <section>
-                      <Heading as="h2" id="bindings-only">
+                      <Heading as="h2" id={EXTRAS_ANCHOR}>
                         Only in the bindings
                       </Heading>
                       <p className={styles.extrasNote}>
-                        {c.kind === 'namespace'
+                        {isNamespace
                           ? 'Functions the Python, JavaScript or Lua modules add on top of the C++ API.'
                           : 'Conveniences the bindings add, with no C++ member of the same name.'}
                       </p>
@@ -416,7 +576,7 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
               </div>
               {toc.length > 0 && (
                 <div className={clsx('col col--3', styles.tocCol)}>
-                  <TOC toc={toc} minHeadingLevel={2} maxHeadingLevel={3} className={styles.toc} />
+                  <TOC key={lang} toc={toc} minHeadingLevel={2} maxHeadingLevel={3} className={styles.toc} />
                 </div>
               )}
             </div>
@@ -427,7 +587,7 @@ export default function ApiPage({ page, sidebar }: { page: PageData; sidebar: Si
   );
 }
 
-function ChildList({ items, base }: { items: PageData['childSummaries']; base: string }) {
+function ChildList({ items, base }: { items: ChildSummary[]; base: string }) {
   return (
     <dl className={styles.children}>
       {items.map((k) => (

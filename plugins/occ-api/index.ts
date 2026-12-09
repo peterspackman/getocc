@@ -9,8 +9,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import katex from 'katex';
 import type { LoadContext, Plugin } from '@docusaurus/types';
-import type { ApiModel, Compound, Doc } from './model';
-import { buildSidebar, pagePath, shortName } from './pages';
+import type { ApiModel, Compound, Doc, Lang } from './model';
+import { buildSidebar, isBound, LANGS, pagePath, shortName } from './pages';
 import { buildSearchIndex } from './search';
 import { parseModel } from './serialize';
 
@@ -19,6 +19,8 @@ export interface ChildSummary {
   kind: Compound['kind'];
   name: string;
   brief: Doc[];
+  /** Languages that bind it (anything inside it, for a namespace) */
+  langs: Lang[];
 }
 
 export interface PageData {
@@ -88,7 +90,21 @@ export default function occApiPlugin(context: LoadContext): Plugin<ApiModel> {
 
     async contentLoaded({ content, actions }) {
       const { compounds, version } = content;
-      const sidebar = await actions.createData('sidebar.json', JSON.stringify(buildSidebar(compounds, base)));
+      // One tree for the C++ view and one per language; a single module, fetched once.
+      const sidebars = { cpp: buildSidebar(compounds, base), ...Object.fromEntries(LANGS.map((l) => [l, buildSidebar(compounds, base, l)])) };
+      const sidebar = await actions.createData('sidebar.json', JSON.stringify(sidebars));
+
+      // Which languages reach into each compound, counting everything below a namespace.
+      const langsOf = new Map<string, Lang[]>();
+      const reach = (id: string): Lang[] => {
+        if (langsOf.has(id)) return langsOf.get(id)!;
+        const c = compounds[id];
+        const found = new Set(LANGS.filter((l) => isBound(c, l)));
+        for (const k of c.children ?? []) if (compounds[k]) for (const l of reach(k)) found.add(l);
+        const out = LANGS.filter((l) => found.has(l));
+        langsOf.set(id, out);
+        return out;
+      };
       // Not a route module: the search box imports it on first focus (see components/ApiSearch).
       await actions.createData('search.json', JSON.stringify(buildSearchIndex(content, base)));
 
@@ -101,7 +117,7 @@ export default function occApiPlugin(context: LoadContext): Plugin<ApiModel> {
             crumbs: crumbs(c.id, compounds, base),
             childSummaries: (c.children ?? [])
               .filter((k) => compounds[k])
-              .map((k) => ({ id: k, kind: compounds[k].kind, name: shortName(compounds[k].name), brief: renderMath(compounds[k].brief) })),
+              .map((k) => ({ id: k, kind: compounds[k].kind, name: shortName(compounds[k].name), brief: renderMath(compounds[k].brief), langs: reach(k) })),
           };
           const page = await actions.createData(`page-${dataName(c.id)}.json`, JSON.stringify(data));
           actions.addRoute({

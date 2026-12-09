@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { extractApi } from '../extract';
-import { bindingUsage, buildSidebar, groupBindings, memberSections, pagePath, plainText } from '../pages';
+import { bindingUsage, buildSidebar, groupBindings, languageSections, memberSections, pagePath, parseViewLang, plainText } from '../pages';
 
 const model = extractApi(join(import.meta.dir, 'fixtures/xml'), '0.10.0');
 
@@ -86,5 +86,47 @@ describe('bindingUsage', () => {
     expect(
       groupBindings([m([{ lang: 'lua', name: 'f', kind: 'method' }, { lang: 'py', name: 'f', kind: 'method' }]), m([{ lang: 'py', name: 'f', kind: 'method' }])]).map((b) => b.lang),
     ).toEqual(['py', 'lua']);
+  });
+});
+
+describe('language views', () => {
+  const member = (name, bindings, extra = {}) => ({ id: name, kind: 'function', name, type: [], params: [], qualifiers: '', brief: [], details: [], line: 1, bindings, ...extra });
+  const cls = {
+    id: 'occ/X', kind: 'class', name: 'occ::X', brief: [], details: [],
+    bindings: { py: 'occpy.X' },
+    members: [
+      member('X', [{ lang: 'py', name: 'X', kind: 'ctor' }]),
+      member('size', [{ lang: 'py', name: 'size', kind: 'method' }, { lang: 'lua', name: 'size', kind: 'property' }]),
+      member('internal', undefined),
+      member('n', [{ lang: 'py', name: 'count', kind: 'property' }], { kind: 'variable' }),
+    ],
+    extras: [{ lang: 'py', name: 'copy', kind: 'method' }],
+  };
+
+  test('only bound names, grouped by use, anchored at the C++ member', () => {
+    expect(languageSections(cls, 'py').map((s) => [s.title, s.entries.map((e) => [e.id, e.binding.name, e.members.length])])).toEqual([
+      ['Constructors', [['X', 'X', 1]]],
+      ['Properties', [['n', 'count', 1]]],
+      ['Methods', [['size', 'size', 1], ['py-copy', 'copy', 0]]],
+    ]);
+  });
+
+  test('a language that binds nothing gets no sections', () => {
+    expect(languageSections(cls, 'js')).toEqual([]);
+  });
+
+  test('the sidebar for a language keeps only bound classes, under their bound names', () => {
+    const compounds = {
+      occ: { id: 'occ', kind: 'namespace', name: 'occ', brief: [], details: [], members: [], children: ['occ/core'] },
+      ...model.compounds,
+    };
+    compounds['occ/core/Element'] = { ...compounds['occ/core/Element'], bindings: { lua: 'occ.Elem' } };
+    const lua = buildSidebar(compounds, '/api', 'lua');
+    expect(lua[1].items.map((i) => i.label)).toEqual(['Elem']);
+    expect(buildSidebar(compounds, '/api', 'js')).toHaveLength(1);
+  });
+
+  test('?lang= accepts names and codes', () => {
+    expect(['python', 'py', 'Lua', 'cpp', 'fortran'].map(parseViewLang)).toEqual(['py', 'py', 'lua', 'cpp', undefined]);
   });
 });

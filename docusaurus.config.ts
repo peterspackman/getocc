@@ -121,12 +121,12 @@ const config: Config = {
           label: 'API',
           position: 'left',
           items: [
+            {label: 'C++', to: '/api?lang=cpp'},
+            {label: 'Python', to: '/api?lang=python'},
+            {label: 'JavaScript', to: '/api?lang=js'},
+            {label: 'Lua', to: '/api?lang=lua'},
             {
-              label: 'Reference: C++, Python, JS, Lua',
-              to: '/api',
-            },
-            {
-              label: 'Python (occpy)',
+              label: 'Python docstrings (pdoc)',
               href: 'pathname:///api/python/occpy.html',
               target: '_blank',
             },

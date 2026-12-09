@@ -21,7 +21,6 @@
     flex-shrink: 0;
     width: var(--doc-sidebar-width, 300px);
     margin-top: calc(-1 * var(--ifm-navbar-height));
-    border-right: 1px solid var(--ifm-toc-border-color);
     clip-path: inset(0);
   }
 
@@ -275,4 +274,96 @@
 
 .extrasLang .bindings .lang {
   display: none;
+}
+
+/* Toolbar: search and the language switch */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.toolbar > :first-child {
+  flex: 1 1 16rem;
+  margin-bottom: 0;
+}
+
+.langSwitch {
+  display: inline-flex;
+  border: 1px solid var(--occ-line-strong);
+  border-radius: var(--ifm-global-radius);
+  overflow: hidden;
+}
+
+.langSwitch button {
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--occ-muted);
+  background: var(--ifm-background-color);
+  border: 0;
+  cursor: pointer;
+}
+
+.langSwitch button + button {
+  border-left: 1px solid var(--occ-line-strong);
+}
+
+.langSwitch button:hover {
+  color: var(--ifm-font-color-base);
+}
+
+.langSwitch button:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: -2px;
+}
+
+.langSwitch .langActive {
+  color: var(--ifm-background-color);
+  background: var(--ifm-color-primary);
+}
+
+.notice {
+  font-size: 0.9rem;
+  color: var(--occ-muted);
+}
+
+/* In a language view, the C++ signature sits under the docs as a reference */
+.cpp {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  align-items: baseline;
+}
+
+.cpp .signature {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  background: none;
+}
+
+/* Long trees scroll, but the scrollbar only shows while the pointer is over them: a permanent
+   full-height bar next to the text is noise. */
+.sidebar :global(.menu),
+.toc {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.sidebar:hover :global(.menu),
+.toc:hover {
+  scrollbar-color: var(--occ-line-strong) transparent;
+}
+
+.sidebar :global(.menu)::-webkit-scrollbar-thumb,
+.toc::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+.sidebar:hover :global(.menu)::-webkit-scrollbar-thumb,
+.toc:hover::-webkit-scrollbar-thumb {
+  background: var(--occ-line-strong);
 }
