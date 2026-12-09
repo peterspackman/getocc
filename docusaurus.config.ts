@@ -127,11 +127,6 @@ const config: Config = {
             {label: 'JavaScript', to: '/api?lang=js'},
             {label: 'Lua', to: '/api?lang=lua'},
             {
-              label: 'Python docstrings (pdoc)',
-              href: 'pathname:///api/python/occpy.html',
-              target: '_blank',
-            },
-            {
               label: 'JavaScript playground',
               to: '/api-playground',
             },
@@ -168,7 +163,6 @@ const config: Config = {
         {label: 'Commands', to: '/docs/cli/overview'},
         {label: 'Examples', to: '/docs/examples'},
         {label: 'API reference', to: '/api'},
-        {label: 'Python API', href: 'pathname:///api/python/occpy.html'},
         {label: 'JS playground', to: '/api-playground'},
         {label: 'PyPI', href: 'https://pypi.org/project/occpy/'},
         {label: 'npm', href: 'https://www.npmjs.com/package/@peterspackman/occjs'},

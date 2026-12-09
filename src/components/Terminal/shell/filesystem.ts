@@ -6,7 +6,7 @@
 // here. A directory also exists implicitly whenever some file lives under it.
 
 import { vfsManager } from '@site/src/components/InteractiveCommand/vfsManager';
-import { isSystemPath } from '@site/src/lib/shell/systemPaths';
+import { isSystemPath } from '@site/src/lib/systemPaths';
 
 /** A plain, structured-cloneable copy of the filesystem, for workers. */
 export interface Snapshot {

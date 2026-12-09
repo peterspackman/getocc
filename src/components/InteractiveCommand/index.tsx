@@ -5,7 +5,7 @@ import { vfsManager } from './vfsManager';
 import { setCommandOutput } from '../OutputSnippet/commandOutputs';
 import { useSharedArrayBufferSupport } from '../SharedArrayBufferStatus';
 import { Cell, CellHeader, CellActions, CellButton, CellFooter, Chip } from '../Cell';
-import { isSystemPath } from '@site/src/lib/shell/systemPaths';
+import { isSystemPath } from '@site/src/lib/systemPaths';
 import styles from './styles.module.css';
 
 // Messages posted back by static/occ-run-worker.js

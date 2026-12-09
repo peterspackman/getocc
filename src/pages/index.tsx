@@ -88,7 +88,7 @@ function GetIt(): ReactNode {
           <dd>
             <code>pip install occpy</code>
             <br />
-            <Link href="pathname:///api/python/occpy.html">API reference</Link>
+            <Link to="/api?lang=python">API reference</Link>
           </dd>
         </div>
         <div>
