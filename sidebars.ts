@@ -6,12 +6,13 @@ import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
 
 type Item =
   | { type: 'doc'; id: string; label?: string; className?: string }
-  | { type: 'category'; label: string; collapsible: boolean; items: Item[] };
+  | { type: 'category'; label: string; collapsible: boolean; className?: string; items: Item[] };
 
 const group = (label: string, items: Item[]): Item => ({
   type: 'category',
   label,
   collapsible: false,
+  className: 'sidebar-group',
   items,
 });
 
