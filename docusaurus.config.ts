@@ -111,12 +111,12 @@ const config: Config = {
       items: [
         {
           type: 'docSidebar',
-          sidebarId: 'tutorialSidebar',
+          sidebarId: 'docs',
           position: 'left',
           label: 'Docs',
         },
-        {to: '/docs/examples', label: 'Examples', position: 'left'},
-        {to: '/docs/cli/overview', label: 'Commands', position: 'left'},
+        {type: 'docSidebar', sidebarId: 'examples', position: 'left', label: 'Examples'},
+        {type: 'docSidebar', sidebarId: 'commands', position: 'left', label: 'Commands'},
         {
           type: 'dropdown',
           label: 'API',

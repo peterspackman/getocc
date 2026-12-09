@@ -171,3 +171,79 @@ a[target='_blank']::after {
 .footer__link-item {
   font-size: 0.9375rem;
 }
+
+/* Sidebar: one section per navbar item, groups as quiet headings, no rule down the
+   side. The active page is the only thing in colour. */
+.theme-doc-sidebar-container {
+  border-right: 0 !important;
+}
+
+.theme-doc-sidebar-menu {
+  padding: 1.25rem 0.75rem 2rem 1.25rem;
+  font-size: 0.9rem;
+}
+
+.theme-doc-sidebar-menu .menu__link {
+  padding: 0.3rem 0.625rem;
+  color: var(--occ-muted);
+  line-height: 1.35;
+  border-radius: var(--ifm-global-radius);
+}
+
+.theme-doc-sidebar-menu .menu__link:hover {
+  color: var(--ifm-color-content);
+  background: var(--occ-surface);
+}
+
+.theme-doc-sidebar-menu .menu__link--active:not(.menu__link--sublist),
+.theme-doc-sidebar-menu .theme-doc-sidebar-item-link .menu__link--active {
+  color: var(--occ-accent);
+  background: var(--occ-accent-soft);
+  font-weight: 500;
+}
+
+.theme-doc-sidebar-menu .menu__list-item:not(:first-child) {
+  margin-top: 1px;
+}
+
+.sidebar-command .menu__link {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8125rem;
+}
+
+/* Group headings (non-collapsible categories) */
+.theme-doc-sidebar-menu .menu__list-item.theme-doc-sidebar-item-category-level-1 {
+  margin-top: 1.25rem;
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible,
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible:hover {
+  background: none;
+}
+
+.theme-doc-sidebar-menu .theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link,
+.theme-doc-sidebar-menu .theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link:hover {
+  padding-bottom: 0.25rem;
+  color: var(--occ-ink);
+  font-weight: 600;
+  background: none;
+  cursor: default;
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list {
+  margin: 0;
+  padding-left: 0;
+}
+
+.theme-doc-sidebar-menu .menu__list-item.theme-doc-sidebar-item-category-level-1 + .theme-doc-sidebar-item-link-level-1 {
+  margin-top: 1.25rem;
+}
+
+/* Scrollbar only while the pointer is over the sidebar */
+.theme-doc-sidebar-container nav {
+  scrollbar-width: none;
+}
+
+.theme-doc-sidebar-container nav:hover {
+  scrollbar-width: thin;
+}

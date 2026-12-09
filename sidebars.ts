@@ -1,97 +1,78 @@
 import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
 
+// One sidebar per navbar section (Docs, Examples, Commands), so each page shows only
+// its own section. Groups are headings, not collapsible folders: nothing is more
+// than two levels deep and everything is visible without clicking.
+
+type Item =
+  | { type: 'doc'; id: string; label?: string; className?: string }
+  | { type: 'category'; label: string; collapsible: boolean; items: Item[] };
+
+const group = (label: string, items: Item[]): Item => ({
+  type: 'category',
+  label,
+  collapsible: false,
+  items,
+});
+
+const doc = (id: string, label: string): Item => ({ type: 'doc', id, label });
+
+// Commands are set in monospace, as they are typed.
+const command = (name: string): Item => ({ type: 'doc', id: `cli/${name}`, className: 'sidebar-command' });
+
 const sidebars: SidebarsConfig = {
-  tutorialSidebar: [
-    'intro',
-    {
-      type: 'category',
-      label: 'Tutorials',
-      collapsed: false,
-      items: [
-        'basic-scf-calculations',
-        'wavefunction-analysis',
-        'crystal-lattice-energies',
-        'crystal-growth-morphology',
-      ],
-    },
-    {
-      type: 'category',
-      label: 'Examples',
-      collapsed: false,
-      link: {type: 'doc', id: 'examples/index'},
-      items: [
-        {
-          type: 'category',
-          label: 'Calculations',
-          collapsed: true,
-          items: ['examples/scf', 'examples/wavefunction-analysis', 'examples/df', 'examples/correlation'],
-        },
-        {
-          type: 'category',
-          label: 'Geometry',
-          collapsed: true,
-          items: ['examples/geometry-optimization', 'examples/transition-state', 'examples/neb'],
-        },
-        {
-          type: 'category',
-          label: 'xTB',
-          collapsed: true,
-          items: ['examples/xtb-single-point', 'examples/xtb-open-shell'],
-        },
-        {
-          type: 'category',
-          label: 'Surfaces and grids',
-          collapsed: true,
-          items: ['examples/cube', 'examples/isosurface'],
-        },
-        {
-          type: 'category',
-          label: 'Crystals',
-          collapsed: true,
-          items: ['examples/cg', 'examples/cosmors-solvation', 'examples/packing-similarity', 'examples/acoustic-velocities'],
-        },
-        {
-          type: 'category',
-          label: 'Data',
-          collapsed: true,
-          items: ['examples/matrix-basics'],
-        },
-      ],
-    },
-    {
-      type: 'category',
-      label: 'Command line',
-      collapsed: false,
-      items: [
-        'cli/overview',
-        'cli/scf',
-        'cli/elat',
-        'cli/cg',
-        'cli/dma',
-        'cli/cube',
-        'cli/isosurface',
-        'cli/lua',
-        {
-          type: 'category',
-          label: 'More commands',
-          collapsed: true,
-          items: ['cli/tb', 'cli/elastic', 'cli/dimers', 'cli/compack', 'cli/describe'],
-        },
-      ],
-    },
-    {
-      type: 'category',
-      label: 'Features',
-      collapsed: false,
-      items: [
-        'features/methods',
-        'features/geometry',
-        'features/performance',
-        'features/solvation',
-        'features/file-formats',
-      ],
-    },
-    'references',
+  docs: [
+    doc('intro', 'Introduction'),
+    group('Tutorials', [
+      doc('basic-scf-calculations', 'SCF calculations'),
+      doc('wavefunction-analysis', 'Wavefunction analysis'),
+      doc('crystal-lattice-energies', 'Lattice energies'),
+      doc('crystal-growth-morphology', 'Crystal growth'),
+    ]),
+    group('Guides', [
+      doc('features/methods', 'Methods'),
+      doc('features/geometry', 'Geometry and frequencies'),
+      doc('features/performance', 'Integrals and speed'),
+      doc('features/solvation', 'Solvation'),
+      doc('features/file-formats', 'File formats'),
+    ]),
+    doc('references', 'References'),
+  ],
+
+  examples: [
+    doc('examples/index', 'Overview'),
+    group('Calculations', [
+      doc('examples/scf', 'Hartree–Fock'),
+      doc('examples/wavefunction-analysis', 'Wavefunction analysis'),
+      doc('examples/df', 'Density fitting'),
+      doc('examples/correlation', 'MP2 and coupled cluster'),
+    ]),
+    group('Geometry', [
+      doc('examples/geometry-optimization', 'Optimisation and frequencies'),
+      doc('examples/transition-state', 'Transition state'),
+      doc('examples/neb', 'Nudged elastic band'),
+    ]),
+    group('xTB', [
+      doc('examples/xtb-single-point', 'Single point'),
+      doc('examples/xtb-open-shell', 'Open shell'),
+    ]),
+    group('Surfaces and grids', [
+      doc('examples/cube', 'Cube files'),
+      doc('examples/isosurface', 'Isosurfaces'),
+    ]),
+    group('Crystals', [
+      doc('examples/cg', 'Crystal growth'),
+      doc('examples/cosmors-solvation', 'COSMO-RS solvation'),
+      doc('examples/packing-similarity', 'Packing similarity'),
+      doc('examples/acoustic-velocities', 'Acoustic velocities'),
+    ]),
+    group('Data', [doc('examples/matrix-basics', 'Matrices and vectors')]),
+  ],
+
+  commands: [
+    doc('cli/overview', 'Overview'),
+    group('Commands', ['scf', 'elat', 'cg', 'dma', 'cube', 'isosurface', 'lua'].map(command)),
+    group('More', ['tb', 'elastic', 'dimers', 'compack', 'describe'].map(command)),
   ],
 };
 
