@@ -27,3 +27,6 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Working plans stay local
+IMPLEMENTATION_PLAN.md
