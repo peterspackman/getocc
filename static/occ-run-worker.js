@@ -2,6 +2,7 @@
 // Temporary module worker for running OCC commands (fresh state each time).
 // Spawn with: new Worker('occ-run-worker.js', { type: 'module' })
 import createOccCliModule from '../dist/occ.js';
+import { fetchGzippedWasm } from './wasm-gz.js';
 
 self.onmessage = async function (e) {
   // `args` (an argv array) wins over `command` (split on whitespace), so the
@@ -12,6 +13,7 @@ self.onmessage = async function (e) {
   let Module;
   try {
     Module = await createOccCliModule({
+      wasmBinary: await fetchGzippedWasm(new URL('../dist/occ.wasm.gz', import.meta.url).href),
       print: (text) => self.postMessage({ type: 'output', text }),
       printErr: (text) => self.postMessage({ type: 'error', text }),
       noInitialRun: true,

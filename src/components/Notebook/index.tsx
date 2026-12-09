@@ -17,7 +17,7 @@ function occBuiltins(): Record<string, unknown> {
   // webpackIgnore keeps the bundler away from the Emscripten glue; these files
   // are copied into static/dist by `bun run copy-wasm`.
   type OccApi = Record<string, (...args: never[]) => unknown> & {
-    loadOCC(options: Record<string, string>): Promise<unknown>;
+    loadOCC(options: Record<string, unknown>): Promise<unknown>;
   };
   // The path is resolved by the browser at runtime, not by the bundler, so it
   // has no types to import.
@@ -25,27 +25,39 @@ function occBuiltins(): Record<string, unknown> {
     'return import(/* webpackIgnore: true */ "/dist/index.browser.js")',
   ) as () => Promise<OccApi>;
   const occ = load();
+  // occjs.wasm ships gzipped (see static/wasm-gz.js); Emscripten takes the
+  // inflated bytes as wasmBinary.
+  const wasmBinary = (
+    new Function('return import(/* webpackIgnore: true */ "/wasm-gz.js")') as () => Promise<{
+      fetchGzippedWasm(url: string): Promise<ArrayBuffer>;
+    }>
+  )().then((gz) => gz.fetchGzippedWasm('/dist/occjs.wasm.gz'));
 
-  const modulePromise = occ.then((api) =>
-    api.loadOCC({ wasmPath: '/dist/occjs.wasm', dataPath: '/dist/occjs.data' }),
+  const modulePromise = Promise.all([occ, wasmBinary]).then(([api, bytes]) =>
+    api.loadOCC({ dataPath: '/dist/occjs.data', env: { wasmBinary: bytes } }),
   );
+
+  // occjs keeps the first loadOCC() and ignores the options of any later call,
+  // and its helpers call loadOCC() with none. So nothing reaches the cells until
+  // the module above, with its wasmBinary, has loaded.
+  const ready = modulePromise.then(() => occ);
 
   // Named helpers resolve through the same import, so cells can call
   // moleculeFromXYZ(...) without reaching for the namespace.
   const helper = (name: string) =>
-    occ.then((api) => (...args: never[]) => api[name](...args));
+    ready.then((api) => (...args: never[]) => api[name](...args));
 
   return {
     Inputs: import('@observablehq/inputs'),
     Module: modulePromise,
-    occ,
+    occ: ready,
     moleculeFromXYZ: helper('moleculeFromXYZ'),
     createMolecule: helper('createMolecule'),
     quickCalculation: helper('quickCalculation'),
     loadBasisSet: helper('loadBasisSet'),
     calculateDMA: helper('calculateDMA'),
-    BasisSets: occ.then((api) => api.BasisSets),
-    Elements: occ.then((api) => api.Elements),
+    BasisSets: ready.then((api) => api.BasisSets),
+    Elements: ready.then((api) => api.Elements),
   };
 }
 

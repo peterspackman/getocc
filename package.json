@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "docusaurus": "docusaurus",
-    "copy-wasm": "mkdir -p static/dist && cp -R node_modules/@peterspackman/occjs/dist/. static/dist/",
+    "copy-wasm": "bash scripts/copy-wasm.sh",
     "sync-shell-tools": "bash scripts/sync-shell-tools.sh",
     "gen:cli-help": "bash scripts/gen-cli-help.sh",
     "gen:api": "bun scripts/gen-api.ts",
