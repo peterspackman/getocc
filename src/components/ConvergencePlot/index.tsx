@@ -14,6 +14,10 @@ const SERIES = {
   dark: { energy: '#5f8ce6', diis: '#b07f33' },
 };
 
+// Drawn at exactly the width it is shown at: Plot's SVG scales down to fit, and a plot drawn
+// wider than its box shrinks its text with it.
+const PLOT_HEIGHT = 260;
+
 function isDark(): boolean {
   return document.documentElement.getAttribute('data-theme') === 'dark';
 }
@@ -34,10 +38,11 @@ function energyPlot(rows: ScfIteration[], width: number): (SVGSVGElement | HTMLE
 
   return Plot.plot({
     width,
-    height: 190,
-    marginLeft: 62,
-    marginBottom: 34,
-    style: { background: 'transparent', color: muted, fontFamily: 'inherit', fontSize: '11px' },
+    height: PLOT_HEIGHT,
+    marginLeft: 72,
+    marginTop: 24,
+    marginBottom: 40,
+    style: { background: 'transparent', color: muted, fontFamily: 'inherit', fontSize: '12px' },
     x: {
       label: 'Iteration',
       tickSize: 0,
@@ -49,6 +54,8 @@ function energyPlot(rows: ScfIteration[], width: number): (SVGSVGElement | HTMLE
     y: {
       label: 'Energy (Hartree)',
       grid: true,
+      nice: true,
+      insetTop: 10,
       tickFormat: (d: number) => d.toFixed(4),
     },
     marks: [
@@ -59,7 +66,6 @@ function energyPlot(rows: ScfIteration[], width: number): (SVGSVGElement | HTMLE
         y: 'energy',
         stroke: colors.energy,
         strokeWidth: 2,
-        curve: 'monotone-x',
       }),
       Plot.dot(rows, { x: 'iteration', y: 'energy', fill: colors.energy, r: 3.2 }),
       Plot.tip(
@@ -80,7 +86,7 @@ function energyPlot(rows: ScfIteration[], width: number): (SVGSVGElement | HTMLE
         text: (d: ScfIteration) => d.energy.toFixed(6),
         dy: -12,
         fill: text,
-        fontSize: 11,
+        fontSize: 12,
         textAnchor: 'end',
       }),
     ],
@@ -99,10 +105,11 @@ function errorPlot(rows: ScfIteration[], width: number): (SVGSVGElement | HTMLEl
 
   return Plot.plot({
     width,
-    height: 190,
-    marginLeft: 62,
-    marginBottom: 34,
-    style: { background: 'transparent', color: muted, fontFamily: 'inherit', fontSize: '11px' },
+    height: PLOT_HEIGHT,
+    marginLeft: 72,
+    marginTop: 24,
+    marginBottom: 40,
+    style: { background: 'transparent', color: muted, fontFamily: 'inherit', fontSize: '12px' },
     color: {
       domain: ['|dE|/E', 'max|FDS−SDF|'],
       range: [colors.energy, colors.diis],
@@ -116,7 +123,7 @@ function errorPlot(rows: ScfIteration[], width: number): (SVGSVGElement | HTMLEl
       insetLeft: 6,
       insetRight: 6,
     },
-    y: { type: 'log', label: 'Convergence measure', grid: true, tickFormat: '.0e' },
+    y: { type: 'log', label: 'Convergence measure', grid: true, tickFormat: '.0e', insetTop: 10 },
     marks: [
       Plot.gridY({ stroke: line, strokeOpacity: 1 }),
       Plot.line(series, {
@@ -124,7 +131,6 @@ function errorPlot(rows: ScfIteration[], width: number): (SVGSVGElement | HTMLEl
         y: 'value',
         stroke: 'measure',
         strokeWidth: 2,
-        curve: 'monotone-x',
       }),
       Plot.dot(series, { x: 'iteration', y: 'value', fill: 'measure', r: 3.2 }),
       Plot.tip(

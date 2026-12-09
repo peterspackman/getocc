@@ -112,7 +112,7 @@ The calculation will show SCF iterations converging to the final energy:
 <ConvergencePlot commandId="scf-input" />
 
 The energy settles quickly, but that is not what convergence is judged on: the
-right-hand plot shows both error measures on a log scale, dropping several orders
+second plot shows both error measures on a log scale, dropping several orders
 of magnitude before the SCF stops. `max|FDS-SDF|` is the DIIS error — how far the
 density and Fock matrices are from commuting. The SCF stops when both are under
 threshold: |dE|/E < 10⁻⁶ and max|FDS-SDF| < 10⁻⁵. The commutator is usually the
