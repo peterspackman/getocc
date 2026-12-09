@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { attachBindings, scanBindings, type Scan } from '../plugins/occ-api/bindings';
 import { extractApi } from '../plugins/occ-api/extract';
+import { attachPySigs, parsePyi } from '../plugins/occ-api/pyi';
 import { serializeModel } from '../plugins/occ-api/serialize';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,6 +29,20 @@ function fail(message: string): never {
 }
 
 if (spawnSync('doxygen', ['--version']).status !== 0) fail('doxygen not found on PATH (brew install doxygen)');
+
+/** Download the occpy wheel for a version and extract _occpy.pyi. Every wheel has the same stub. */
+function fetchPyi(version: string, dir: string): string {
+  const meta = JSON.parse(execFileSync('curl', ['-fsSL', `https://pypi.org/pypi/occpy/${version}/json`], { encoding: 'utf8' }));
+  const wheels = (meta.urls as { packagetype: string; url: string; size: number; filename: string }[]).filter((u) => u.packagetype === 'bdist_wheel');
+  if (!wheels.length) fail(`no occpy ${version} wheel on PyPI (set OCC_PYI to a local _occpy.pyi)`);
+  const wheel = wheels.sort((a, b) => a.size - b.size)[0];
+  console.log(`python stub: ${wheel.filename} (${(wheel.size / 1e6).toFixed(0)} MB)`);
+  const path = join(dir, 'occpy.whl');
+  execFileSync('curl', ['-fsSL', '--retry', '3', '-o', path, wheel.url]);
+  const out = join(dir, '_occpy.pyi');
+  writeFileSync(out, execFileSync('unzip', ['-p', path, 'occpy/_occpy.pyi'], { maxBuffer: 1 << 26 }));
+  return out;
+}
 
 const work = mkdtempSync(join(tmpdir(), 'occ-api-'));
 try {
@@ -88,6 +103,11 @@ try {
   const r = attachBindings(model, scans);
   console.log(`bindings: ${r.classes} classes, ${r.members} members, ${r.extras} extras; unresolved: ${r.unresolvedClasses.length} classes, ${r.unresolvedFunctions.length} functions`);
   if (process.env.VERBOSE) console.log({ classes: r.unresolvedClasses, functions: r.unresolvedFunctions });
+
+  // Python signatures and docstrings: the stub nanobind ships in the occpy wheel.
+  const pyi = process.env.OCC_PYI ?? fetchPyi(model.version, work);
+  const py = attachPySigs(model, parsePyi(readFileSync(pyi, 'utf8')));
+  console.log(`python stub: ${py.matched} signatures, ${py.missing} names not in the stub`);
   const text = serializeModel(model);
   mkdirSync(join(root, 'plugins/occ-api/data'), { recursive: true });
   writeFileSync(out, text);

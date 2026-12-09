@@ -27,6 +27,10 @@ export interface Binding {
   lang: Lang;
   name: string;
   kind: BindingKind;
+  /** Signatures in the language's own terms (Python, from occpy's stub); one per overload */
+  sigs?: { params?: string; returns?: string }[];
+  /** The language's own docstring */
+  doc?: string;
 }
 
 export type MemberKind = 'function' | 'variable' | 'typedef' | 'enum' | 'define' | 'other';

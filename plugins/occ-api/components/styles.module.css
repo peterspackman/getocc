@@ -331,39 +331,22 @@
   color: var(--occ-muted);
 }
 
-/* In a language view, the C++ signature sits under the docs as a reference */
+/* In a language view, the C++ signature is a click away */
 .cpp {
-  display: grid;
-  grid-template-columns: 2.5rem 1fr;
-  align-items: baseline;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.cpp summary {
+  cursor: pointer;
+  color: var(--occ-muted);
+  width: fit-content;
+}
+
+.cpp[open] summary {
+  margin-bottom: 0.4rem;
 }
 
 .cpp .signature {
-  margin: 0;
-  padding: 0.35rem 0.6rem;
   font-size: 0.8rem;
-  background: none;
-}
-
-/* Long trees scroll, but the scrollbar only shows while the pointer is over them: a permanent
-   full-height bar next to the text is noise. */
-.sidebar :global(.menu),
-.toc {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-.sidebar:hover :global(.menu),
-.toc:hover {
-  scrollbar-color: var(--occ-line-strong) transparent;
-}
-
-.sidebar :global(.menu)::-webkit-scrollbar-thumb,
-.toc::-webkit-scrollbar-thumb {
-  background: transparent;
-}
-
-.sidebar:hover :global(.menu)::-webkit-scrollbar-thumb,
-.toc:hover::-webkit-scrollbar-thumb {
-  background: var(--occ-line-strong);
 }

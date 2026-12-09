@@ -326,6 +326,19 @@ function usage(b: Binding, cls?: Partial<Record<Lang, string>>) {
   return owner ? `${instanceName(owner)}${u}` : u;
 }
 
+/** Calls as the language writes them: one line per overload, receiver included. */
+function nativeLines(b: Binding, cls?: Partial<Record<Lang, string>>): string[] {
+  if (!b.sigs?.length) return [usage(b, cls)];
+  const owner = cls?.[b.lang];
+  const inst = owner ? instanceName(owner.split('.').pop()!) : '';
+  const name = b.name.split('.').pop()!;
+  const head =
+    b.kind === 'ctor' ? owner ?? name : b.kind === 'static' ? `${owner ?? ''}.${name}` : b.kind === 'function' ? b.name : `${inst}.${name}`;
+  return b.sigs.map((sig) =>
+    b.kind === 'property' ? `${head}: ${sig.returns ?? '?'}` : `${head}(${sig.params ?? ''})${sig.returns ? ` -> ${sig.returns}` : ''}`,
+  );
+}
+
 function LangEntryView({ e, lang, base, cls }: { e: LangEntry; lang: Lang; base: string; cls?: Partial<Record<Lang, string>> }) {
   return (
     <section className={styles.group}>
@@ -333,20 +346,31 @@ function LangEntryView({ e, lang, base, cls }: { e: LangEntry; lang: Lang; base:
         <code>{e.binding.name.split('.').pop()}</code>
       </Heading>
       <pre className={styles.signature}>
-        <code>{usage(e.binding, cls)}</code>
+        <code>{nativeLines(e.binding, cls).join('\n')}</code>
       </pre>
+      {e.binding.doc && (
+        <div className={styles.memberDocs}>
+          {e.binding.doc.split(/\n\s*\n/).map((para, i) => (
+            <p key={i}>{para}</p>
+          ))}
+        </div>
+      )}
       {e.members.length === 0 ? (
-        <p className={styles.extrasNote}>Added by the {LANG_LABEL[lang]} bindings; there is no C++ member behind it.</p>
+        !e.binding.doc && <p className={styles.extrasNote}>Added by the {LANG_LABEL[lang]} bindings; there is no C++ member behind it.</p>
       ) : (
-        e.members.map((m) => (
-          <div key={m.id} className={styles.overload}>
-            <div className={styles.cpp}>
-              <span className={styles.lang}>C++</span>
-              <Signature m={m} base={base} />
-            </div>
-            <MemberDocs m={m} base={base} />
-          </div>
-        ))
+        <>
+          {/* C++ docs read as this entry's only when there's one C++ overload to describe */}
+          {!e.binding.doc && e.members.length === 1 && <MemberDocs m={e.members[0]} base={base} />}
+          <details className={styles.cpp}>
+            <summary>{e.members.length > 1 ? `C++ (${e.members.length} overloads)` : 'C++'}</summary>
+            {e.members.map((m) => (
+              <div key={m.id} className={styles.overload}>
+                <Signature m={m} base={base} />
+                {(e.binding.doc || e.members.length > 1) && <MemberDocs m={m} base={base} />}
+              </div>
+            ))}
+          </details>
+        </>
       )}
     </section>
   );
