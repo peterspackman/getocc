@@ -1,0 +1,34 @@
+.tabs {
+  margin-bottom: 0.75rem;
+}
+
+.output {
+  margin: -0.5rem 0 var(--ifm-leading);
+  border: 1px solid var(--occ-line);
+  border-radius: var(--ifm-global-radius);
+  overflow: hidden;
+}
+
+.outputHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  color: var(--occ-muted);
+  border-bottom: 1px solid var(--occ-line);
+}
+
+.outputHead code {
+  font-size: 0.78rem;
+}
+
+.outputBody {
+  margin: 0;
+  max-height: 28rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  background: var(--ifm-background-color);
+  border-radius: 0;
+}

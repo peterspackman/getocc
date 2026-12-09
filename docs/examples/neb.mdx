@@ -1,0 +1,12 @@
+---
+title: Nudged elastic band
+sidebar_label: Nudged elastic band
+---
+
+import Example from '@site/src/components/Example';
+
+HCN → HNC again, this time as a path: a climbing-image nudged elastic band with GFN2-xTB finds the barrier, then a saddle point search from the top image along the band's tangent refines the transition state. On the command line: `occ scf hcn.xyz gfn2 --driver neb --product hnc.xyz --neb-ts`.
+
+<Example name="neb" />
+
+[Geometry optimisation and frequencies](/docs/features/geometry#drivers-optimise-ts-neb-gradient)

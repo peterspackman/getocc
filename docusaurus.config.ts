@@ -115,6 +115,7 @@ const config: Config = {
           position: 'left',
           label: 'Docs',
         },
+        {to: '/docs/examples', label: 'Examples', position: 'left'},
         {to: '/docs/cli/overview', label: 'Commands', position: 'left'},
         {
           type: 'dropdown',
@@ -165,6 +166,7 @@ const config: Config = {
       links: [
         {label: 'Docs', to: '/docs/intro'},
         {label: 'Commands', to: '/docs/cli/overview'},
+        {label: 'Examples', to: '/docs/examples'},
         {label: 'API reference', to: '/api'},
         {label: 'Python API', href: 'pathname:///api/python/occpy.html'},
         {label: 'JS playground', to: '/api-playground'},
@@ -182,6 +184,7 @@ const config: Config = {
       // Code blocks sit on the same surface colour as the rest of the cells.
       theme: {...tokyoNightDay, plain: {...tokyoNightDay.plain, backgroundColor: '#f6f7fa'}},
       darkTheme: {...tokyoNightStorm, plain: {...tokyoNightStorm.plain, backgroundColor: '#16161e'}},
+      additionalLanguages: ['lua'],
     },
   } satisfies Preset.ThemeConfig,
 };

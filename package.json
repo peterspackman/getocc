@@ -9,6 +9,7 @@
     "sync-docs:python": "bash scripts/sync-python-docs.sh",
     "gen:cli-help": "bash scripts/gen-cli-help.sh",
     "gen:api": "bun scripts/gen-api.ts",
+    "gen:examples": "bun scripts/gen-examples.ts",
     "prebuild": "bun run copy-wasm && bun run sync-shell-tools && bun run sync-docs:python",
     "start": "docusaurus start",
     "build": "docusaurus build",
