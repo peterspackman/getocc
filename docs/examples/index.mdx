@@ -9,34 +9,34 @@ Each script is self-contained: copy it, run it with `python script.py` or `occ l
 
 ## Calculations
 
-- [Hartree–Fock single point](./scf): molecule, basis, SCF, energy and orbitals; the shortest useful script.
-- [Wavefunction analysis](./wavefunction-analysis): orbitals, Mulliken and CHELPG charges, and the density from an HF/STO-3G wavefunction.
-- [Density fitting](./df): BLYP/def2-QZVP with and without fitting, energy difference and speed-up.
-- [MP2 and coupled cluster](./correlation): MP2, CCSD and CCSD(T) on water (Lua).
+- [Hartree–Fock single point](./scf.mdx): molecule, basis, SCF, energy and orbitals; the shortest useful script.
+- [Wavefunction analysis](./wavefunction-analysis.mdx): orbitals, Mulliken and CHELPG charges, and the density from an HF/STO-3G wavefunction.
+- [Density fitting](./df.mdx): BLYP/def2-QZVP with and without fitting, energy difference and speed-up.
+- [MP2 and coupled cluster](./correlation.mdx): MP2, CCSD and CCSD(T) on water (Lua).
 
 ## Geometry
 
-- [Geometry optimisation and frequencies](./geometry-optimization): a distorted water molecule optimised at HF, then its frequencies.
-- [Transition state search](./transition-state): the HCN → HNC saddle point with GFN2-xTB.
-- [Nudged elastic band](./neb): the HCN → HNC path and barrier, then a refined transition state.
+- [Geometry optimisation and frequencies](./geometry-optimization.mdx): a distorted water molecule optimised at HF, then its frequencies.
+- [Transition state search](./transition-state.mdx): the HCN → HNC saddle point with GFN2-xTB.
+- [Nudged elastic band](./neb.mdx): the HCN → HNC path and barrier, then a refined transition state.
 
 ## xTB
 
-- [GFN2-xTB single point](./xtb-single-point): energy, gradient and properties for water.
-- [Open-shell xTB](./xtb-open-shell): spin-unrestricted GFN2-xTB on a radical.
+- [GFN2-xTB single point](./xtb-single-point.mdx): energy, gradient and properties for water.
+- [Open-shell xTB](./xtb-open-shell.mdx): spin-unrestricted GFN2-xTB on a radical.
 
 ## Surfaces and grids
 
-- [Cube files](./cube): electron density and electrostatic potential cubes from an HF wavefunction.
-- [Isosurfaces](./isosurface): promolecule density surfaces at five mesh resolutions, saved as `.ply`.
+- [Cube files](./cube.mdx): electron density and electrostatic potential cubes from an HF wavefunction.
+- [Isosurfaces](./isosurface.mdx): promolecule density surfaces at five mesh resolutions, saved as `.ply`.
 
 ## Crystals
 
-- [Crystal growth energies](./cg): `occ cg` on urea as a script, pair energies term by term.
-- [COSMO-RS solvation free energy](./cosmors-solvation): an openCOSMO-RS 24a solvation free energy, term by term.
-- [Packing similarity](./packing-similarity): do two acetic acid crystals pack the same way? Three methods compared.
-- [Acoustic velocities](./acoustic-velocities): averaged elastic moduli and sound speeds for silicon from its elastic tensor.
+- [Crystal growth energies](./cg.mdx): `occ cg` on urea as a script, pair energies term by term.
+- [COSMO-RS solvation free energy](./cosmors-solvation.mdx): an openCOSMO-RS 24a solvation free energy, term by term.
+- [Packing similarity](./packing-similarity.mdx): do two acetic acid crystals pack the same way? Three methods compared.
+- [Acoustic velocities](./acoustic-velocities.mdx): averaged elastic moduli and sound speeds for silicon from its elastic tensor.
 
 ## Data
 
-- [Matrices and vectors](./matrix-basics): how positions, charges and other arrays come back from occ.
+- [Matrices and vectors](./matrix-basics.mdx): how positions, charges and other arrays come back from occ.
